@@ -189,7 +189,10 @@ suite('Retro Ledger inside VS Code', () => {
     assert.equal(await vscode.env.clipboard.readText(), '/retro-ledger');
   });
 
-  test('Run a Retro in Chat completes without sending anything', async () => {
+  test('Run a Retro in Chat completes', async () => {
+    // That it types the prompt without sending it is checked in test/privacy.test.js,
+    // which requires isPartialQuery: true. Whether a chat model is installed
+    // differs between machines, so this only checks that the command finishes.
     await vscode.commands.executeCommand('retroLedger.runRetro');
   });
 });
