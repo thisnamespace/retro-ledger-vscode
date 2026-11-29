@@ -68,3 +68,12 @@ test('the files the manifest points at exist', () => {
   for (const c of pkg.contributes.viewsContainers.activitybar) assert.ok(fs.existsSync(path.join(root, c.icon)));
   for (const f of ['README.md', 'LICENSE', 'CHANGELOG.md']) assert.ok(fs.existsSync(path.join(root, f)), f);
 });
+
+test('the Marketplace icon is a PNG of at least 128 by 128 pixels', () => {
+  const png = fs.readFileSync(path.join(root, pkg.icon));
+  assert.deepEqual([...png.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], 'not a PNG');
+  assert.equal(png.toString('ascii', 12, 16), 'IHDR');
+  const [width, height] = [png.readUInt32BE(16), png.readUInt32BE(20)];
+  assert.ok(width >= 128 && height >= 128, `${width}x${height}`);
+  assert.equal(width, height);
+});
