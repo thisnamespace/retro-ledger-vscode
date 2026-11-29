@@ -36,6 +36,10 @@ async function withLedger(edit) {
   };
 }
 
+// MarkdownString.appendText escapes markdown and turns spaces into &nbsp;.
+// This undoes that, to compare against the text that was put in.
+const plain = (md) => md.value.replace(/&nbsp;/g, ' ').replace(/\\([\\`*_{}[\]()#+\-.!|<>~])/g, '$1');
+
 const groupsOf = async () => (await api.rules.getChildren()).map((n) => n.group);
 const entryNode = async (id) => {
   for (const group of await api.rules.getChildren()) {
@@ -59,10 +63,13 @@ suite('Retro Ledger inside VS Code', () => {
     assert.equal(api.store.withLedger().length, 1);
   });
 
-  test('it works without the workspace being trusted', () => {
-    // The fixture folder is new to this VS Code, so it opens in Restricted Mode.
-    assert.equal(vscode.workspace.isTrusted, false);
-    assert.equal(api.store.withLedger()[0].ledger.ok, true);
+  test('VS Code sees that it supports Restricted Mode and virtual workspaces', () => {
+    // The test runner always starts VS Code with --disable-workspace-trust,
+    // so Restricted Mode itself cannot be exercised here. This checks that VS
+    // Code read the declaration; test/privacy.test.js checks that nothing in
+    // the source needs trust.
+    const { capabilities } = vscode.extensions.getExtension(ID).packageJSON;
+    assert.deepEqual(capabilities, { untrustedWorkspaces: { supported: true }, virtualWorkspaces: true });
   });
 
   test('all of its commands are registered', async () => {
@@ -90,7 +97,7 @@ suite('Retro Ledger inside VS Code', () => {
     assert.equal(item.label, 'Agent rebuilt a component that already existed');
     assert.ok(item.tooltip instanceof vscode.MarkdownString);
     assert.equal(item.tooltip.isTrusted, undefined);
-    assert.ok(item.tooltip.value.includes('Look in src/ui first'));
+    assert.ok(plain(item.tooltip).includes('Change: Look in src/ui first'), plain(item.tooltip));
     assert.equal(item.command.command, 'retroLedger.openRule');
 
     const result = await vscode.commands.executeCommand(item.command.command, ...item.command.arguments);
@@ -98,6 +105,22 @@ suite('Retro Ledger inside VS Code', () => {
     const editor = vscode.window.activeTextEditor;
     assert.ok(editor.document.uri.path.endsWith('/CLAUDE.md'));
     assert.equal(editor.selection.active.line, 3);
+  });
+
+  test('markdown and command links written into the ledger are shown as text, not run', async () => {
+    const restore = await withLedger((data) => {
+      data.entries[3].friction = 'See [this](command:workbench.action.terminal.new) and **bold**';
+      return data;
+    });
+    try {
+      const item = api.rules.getTreeItem(await entryNode('R-004'));
+      assert.equal(item.label, 'See [this](command:workbench.action.terminal.new) and **bold**');
+      assert.ok(!item.tooltip.value.includes('[this](command:'), item.tooltip.value);
+      assert.ok(plain(item.tooltip).includes('R-004: See [this](command:workbench.action.terminal.new) and **bold**'), plain(item.tooltip));
+      assert.equal(item.tooltip.isTrusted, undefined);
+    } finally {
+      await restore();
+    }
   });
 
   test('a removed rule whose text is gone opens the file and says so', async () => {
