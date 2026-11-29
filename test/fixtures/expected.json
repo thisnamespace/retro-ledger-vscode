@@ -1,0 +1,34 @@
+{
+  "generatedFrom": "retro-ledger",
+  "status": {
+    "total": 5,
+    "active": 3,
+    "due": 2,
+    "kept": 1,
+    "removed": 1,
+    "declined": 1,
+    "byVerdict": {
+      "manual": 1,
+      "untestable": 1,
+      "too-early": 1
+    }
+  },
+  "logTotals": {
+    "runs": {
+      "setup": 2,
+      "add": 5,
+      "decline": 1,
+      "evidence": 1,
+      "check": 1,
+      "resolve": 2
+    },
+    "itemsShared": {
+      "corrections": 4,
+      "requests": 0,
+      "errors": 2
+    },
+    "approxTokensOfSessionTextShared": 131,
+    "approxTokensOfReports": 478,
+    "since": "2026-11-01T00:00:00.000Z"
+  }
+}

@@ -1,0 +1,62 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+
+  vscode:
+    name: In VS Code
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: xvfb-run -a npm run test:vscode
+      - run: npm run package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: retro-ledger-vsix
+          path: '*.vsix'
+          if-no-files-found: error
+
+  # The tests use files written by the skill. This rebuilds them from the
+  # skill's current main and fails if they differ, which means the skill's
+  # output has changed and the fixtures (and maybe the viewer) need updating.
+  fixtures:
+    name: Fixtures match the skill
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: thisnamespace/retro-ledger
+          path: retro-ledger-skill
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node scripts/make-fixtures.mjs retro-ledger-skill
+      - run: git diff --exit-code -- test/fixtures

@@ -1,0 +1,186 @@
+{
+  "name": "retro-ledger",
+  "displayName": "Retro Ledger",
+  "description": "See which rules your coding agent's retros added, whether they helped, and what was shared with the model. Read-only; reads only the ledger the retro-ledger skill writes.",
+  "version": "0.1.0",
+  "publisher": "thisnamespace",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/thisnamespace/retro-ledger-vscode"
+  },
+  "bugs": {
+    "url": "https://github.com/thisnamespace/retro-ledger-vscode/issues"
+  },
+  "homepage": "https://github.com/thisnamespace/retro-ledger-vscode#readme",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "AI",
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "retro",
+    "retrospective",
+    "agent",
+    "skills",
+    "claude code",
+    "copilot",
+    "CLAUDE.md",
+    "AGENTS.md"
+  ],
+  "main": "./src/extension.js",
+  "activationEvents": [
+    "workspaceContains:.retro/ledger.json",
+    "workspaceContains:.retro/audit.jsonl"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": true
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "retroLedger",
+          "title": "Retro Ledger",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "retroLedger": [
+        {
+          "id": "retroLedger.rules",
+          "name": "Rules"
+        },
+        {
+          "id": "retroLedger.history",
+          "name": "History"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "retroLedger.rules",
+        "contents": "No ledger in this workspace yet.\n\nThis panel shows the rules the retro-ledger skill has recorded and whether they helped. It only reads .retro/ledger.json, and viewing it uses no tokens.\n\n[Run a retro](command:retroLedger.runRetro)\n\n[Copy the retro prompt](command:retroLedger.copyPrompt)\n\n[About retro-ledger](https://github.com/thisnamespace/retro-ledger)"
+      },
+      {
+        "view": "retroLedger.history",
+        "contents": "No audit log yet. It appears after the skill's first run and shows what each run did and what was shared with the model."
+      }
+    ],
+    "commands": [
+      {
+        "command": "retroLedger.refresh",
+        "title": "Refresh",
+        "category": "Retro Ledger",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "retroLedger.runRetro",
+        "title": "Run a Retro in Chat",
+        "category": "Retro Ledger",
+        "icon": "$(comment-discussion)"
+      },
+      {
+        "command": "retroLedger.copyPrompt",
+        "title": "Copy Retro Prompt",
+        "category": "Retro Ledger"
+      },
+      {
+        "command": "retroLedger.openLedger",
+        "title": "Open ledger.json",
+        "category": "Retro Ledger"
+      },
+      {
+        "command": "retroLedger.openAuditLog",
+        "title": "Open Audit Log",
+        "category": "Retro Ledger"
+      },
+      {
+        "command": "retroLedger.openRule",
+        "title": "Open Rule",
+        "category": "Retro Ledger"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "retroLedger.openRule",
+          "when": "false"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "retroLedger.runRetro",
+          "when": "view == retroLedger.rules",
+          "group": "navigation@1"
+        },
+        {
+          "command": "retroLedger.refresh",
+          "when": "view == retroLedger.rules || view == retroLedger.history",
+          "group": "navigation@2"
+        },
+        {
+          "command": "retroLedger.copyPrompt",
+          "when": "view == retroLedger.rules",
+          "group": "1_run"
+        },
+        {
+          "command": "retroLedger.openLedger",
+          "when": "view == retroLedger.rules",
+          "group": "2_files"
+        },
+        {
+          "command": "retroLedger.openAuditLog",
+          "when": "view == retroLedger.history",
+          "group": "2_files"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "retroLedger.openRule",
+          "when": "view == retroLedger.rules && viewItem == entry",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Retro Ledger",
+      "properties": {
+        "retroLedger.statusBar": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show how many rules are due for review in the status bar. Hidden when none are."
+        },
+        "retroLedger.historyLimit": {
+          "type": "number",
+          "default": 200,
+          "minimum": 10,
+          "maximum": 5000,
+          "description": "How many audit log entries the History view shows, newest first."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "typecheck": "tsc -p jsconfig.json",
+    "test:vscode": "vscode-test",
+    "package": "vsce package",
+    "fixtures": "node scripts/make-fixtures.mjs"
+  },
+  "devDependencies": {
+    "@types/vscode": "1.90.0",
+    "@vscode/test-cli": "0.0.15",
+    "@vscode/test-electron": "3.1.0",
+    "@vscode/vsce": "4.1.1",
+    "typescript": "5.9.3"
+  },
+  "icon": "media/icon.png"
+}
