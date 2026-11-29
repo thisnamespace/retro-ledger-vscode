@@ -84,6 +84,19 @@ The tests use a ledger and audit log written by the real skill scripts. To rebui
 npm run fixtures -- ../retro-ledger
 ```
 
+### Releasing
+
+Bump `version` in `package.json`, add a `CHANGELOG.md` entry and merge. Then publish a GitHub release whose tag is that version with a `v` in front, such as `v0.1.0`.
+
+The Publish workflow checks the tag matches, runs the tests, builds the `.vsix` and sends it to each registry switched on with a repository variable:
+
+| Variable | Registry | Credentials |
+|---|---|---|
+| `PUBLISH_OPEN_VSX` set to `true` | open-vsx.org | An `OVSX_PAT` secret for the first version. After that, a trusted publisher can replace it |
+| `PUBLISH_VS_MARKETPLACE` set to `true` | Visual Studio Marketplace | A Trusted Publishing policy for this repository and `publish.yml`. No secret |
+
+Only the publish jobs can ask GitHub for an ID token, and they run no project code.
+
 ## Licence
 
 MIT

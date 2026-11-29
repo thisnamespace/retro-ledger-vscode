@@ -1,0 +1,96 @@
+name: Publish
+
+# Runs when a tag such as v0.1.0 is pushed, which includes publishing a GitHub
+# release with a new tag. It builds and tests the extension once, then sends
+# the same .vsix to each registry switched on by a repository variable:
+#
+#   PUBLISH_OPEN_VSX=true          open-vsx.org
+#   PUBLISH_VS_MARKETPLACE=true    Visual Studio Marketplace
+#
+# A registry that is not switched on is skipped. The publish jobs are the only
+# ones that can request an ID token, and they run no project code.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Check the tag matches package.json
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match the version in package.json ($version)." >&2
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm test
+      - run: npm run package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vsix
+          path: '*.vsix'
+          if-no-files-found: error
+
+  open-vsx:
+    name: Open VSX
+    needs: build
+    if: vars.PUBLISH_OPEN_VSX == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # for trusted publishing, once OVSX_PAT is removed
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: vsix
+      # The first version on Open VSX has to be published with an access
+      # token. After that, a trusted publisher can replace the token.
+      - name: Publish
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          if [ -n "$OVSX_PAT" ]; then
+            echo "Publishing with the OVSX_PAT access token."
+            npx ovsx publish --packagePath ./*.vsix
+          else
+            unset OVSX_PAT
+            echo "No OVSX_PAT secret, so publishing with trusted publishing."
+            npx ovsx publish --packagePath ./*.vsix --trusted-publishing
+          fi
+
+  vs-marketplace:
+    name: Visual Studio Marketplace
+    needs: build
+    if: vars.PUBLISH_VS_MARKETPLACE == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # trusted publishing; no token is stored
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: vsix
+      - run: npx vsce publish --packagePath ./*.vsix --oidc
