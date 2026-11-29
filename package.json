@@ -1,7 +1,7 @@
 {
   "name": "retro-ledger",
   "displayName": "Retro Ledger",
-  "description": "See which rules your coding agent's retros added, whether they helped, and what was shared with the model. Read-only; reads only the ledger the retro-ledger skill writes.",
+  "description": "See which rules your coding agent's retros added, whether they helped, and what was shared with the model. It only reads the files the retro-ledger skill writes.",
   "version": "0.1.0",
   "publisher": "thisnamespace",
   "license": "MIT",

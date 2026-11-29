@@ -2,7 +2,7 @@
 
 See which rules your coding agent's retros added, whether they helped, and what was shared with the model.
 
-This is a viewer for the [retro-ledger](https://github.com/thisnamespace/retro-ledger) skill. The skill does the work: it runs retros, records each change in `.retro/ledger.json` with a signal it can count, and later scores whether the change helped. This extension shows you that ledger. It reads two files and changes nothing.
+This is a viewer for the [retro-ledger](https://github.com/thisnamespace/retro-ledger) skill. The skill does the work: it runs retros, records each change in `.retro/ledger.json` with a signal it can count, and later scores whether the change helped. This extension shows you that ledger. It only reads, and it changes nothing.
 
 ## What you see
 
@@ -18,7 +18,7 @@ An activity bar panel with two views.
 | Removed | You took it out |
 | Declined | Proposals you turned down, which the skill will not suggest again |
 
-Each rule shows its last recorded verdict: helped, no effect, inconclusive, too early to tell, untestable, or needs your judgement. Hover for the full story: the friction, the change, how it is measured, the counts before and after, and your reason if you gave one. Click a rule to open its file at the rule's line. If the rule's text is no longer there, it says so.
+Each rule shows its last recorded verdict: helped, no effect, inconclusive, too early to tell, untestable, or needs your judgement. Hover over a rule to see the friction, the change, how it is measured, the counts before and after, and your reason if you gave one. Click a rule to open its file at the rule's line. If the rule's text is no longer there, it says so.
 
 **History** shows the skill's audit log, newest first: each setup, evidence run, recorded change, score and decision, with which tool and model ran it as the agent reported. The first line keeps a running total of how much session text has been sent to the model and roughly how many tokens that came to.
 
@@ -46,15 +46,15 @@ Each row is enforced by a test in [`test/privacy.test.js`](test/privacy.test.js)
 
 Because it executes nothing, it runs in Restricted Mode, the state VS Code puts a folder in before you trust it, and in virtual workspaces.
 
-The ledger and audit log are written by the skill, so the skill's own [privacy section](https://github.com/thisnamespace/retro-ledger#privacy) covers what they contain. In short: counts, dates and descriptions in the agent's words, never the text of your sessions.
+The ledger and audit log are written by the skill, so the skill's own [privacy section](https://github.com/thisnamespace/retro-ledger#privacy) covers what they contain: counts, dates and descriptions in the agent's words, never the text of your sessions.
 
-The source is two files, about 650 lines, with no dependencies. The published extension contains those two files, an icon and these documents, and a test checks that.
+The source is two files, about 650 lines, with no dependencies. The published extension contains those two files, two icons and these documents, and a test checks that.
 
 ## Limits
 
-- **Verdicts are as last recorded.** The extension shows the verdict from the skill's most recent `check`, not one worked out today. Working it out would mean running the skill's scripts, and this extension runs nothing. Ask your agent for a retro to update them.
-- **A rule is found by its text.** The skill stores one line of each rule. If you edit that line, the extension can no longer find the rule and says so.
-- **It only shows what the skill wrote.** If a ledger was edited by hand, the extension shows it as it is, and ignores fields it does not recognise.
+- The verdict shown is the one from the skill's most recent `check`. Working out a fresh one would mean running the skill's scripts, and this extension runs nothing. Ask your agent for a retro to update them.
+- A rule is found by its text: the skill stores one line of each rule. If you edit that line, the extension can no longer find the rule and says so.
+- If a ledger was edited by hand, the extension shows it as it is, and ignores fields it does not recognise.
 
 ## Settings
 
