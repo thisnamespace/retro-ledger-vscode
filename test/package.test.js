@@ -13,5 +13,5 @@ test('the package contains exactly the extension\'s source, icon and documents',
   const vsce = path.join(root, 'node_modules', '@vscode', 'vsce', 'vsce');
   const listed = execFileSync(process.execPath, [vsce, 'ls'], { cwd: root, encoding: 'utf8' })
     .split('\n').map((l) => l.trim()).filter(Boolean).sort();
-  assert.deepEqual(listed, ['CHANGELOG.md', 'LICENSE', 'README.md', 'media/icon.svg', 'package.json', 'src/extension.js', 'src/model.js']);
+  assert.deepEqual(listed, ['CHANGELOG.md', 'LICENSE', 'README.md', 'media/icon.png', 'media/icon.svg', 'package.json', 'src/extension.js', 'src/model.js']);
 });

@@ -9,3 +9,4 @@ First version.
 - Status bar count of rules due for review.
 - Commands to type the retro prompt into VS Code's chat, or copy it for another agent.
 - Read-only. Runs in Restricted Mode and in virtual workspaces.
+- Marketplace icon. Its source is `media/icon-marketplace.svg`.
