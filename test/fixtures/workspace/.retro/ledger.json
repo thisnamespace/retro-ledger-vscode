@@ -1,0 +1,180 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "R-001",
+      "added": "2026-11-01T00:00:00.000Z",
+      "friction": "Typo fixes kept following commits",
+      "change": {
+        "file": "CLAUDE.md",
+        "summary": "Run the spell check before committing",
+        "anchor": "Run the spell check",
+        "kind": "check"
+      },
+      "signal": {
+        "type": "commit-message",
+        "pattern": "typo"
+      },
+      "baseline": {
+        "days": 30,
+        "count": 4,
+        "total": 13,
+        "unit": "commits"
+      },
+      "reviewAfter": "2026-11-15",
+      "checks": [
+        {
+          "date": "2026-11-29",
+          "after": {
+            "count": 1,
+            "total": 12,
+            "unit": "commits"
+          },
+          "verdict": "helped",
+          "confidence": "medium",
+          "why": "4 of 13 commits before (31%), 1 of 12 after (8%)."
+        }
+      ],
+      "status": "kept",
+      "resolved": {
+        "date": "2026-11-29",
+        "reason": "Typo fixes stopped"
+      }
+    },
+    {
+      "id": "R-002",
+      "added": "2026-11-01T00:00:00.000Z",
+      "friction": "Commits mixed several features",
+      "change": {
+        "file": "CLAUDE.md",
+        "summary": "Keep each commit to one feature",
+        "anchor": "Keep each commit to one feature",
+        "kind": "instruction"
+      },
+      "signal": {
+        "type": "commit-message",
+        "pattern": "^feat"
+      },
+      "baseline": {
+        "days": 30,
+        "count": 5,
+        "total": 13,
+        "unit": "commits"
+      },
+      "reviewAfter": "2026-11-15",
+      "checks": [
+        {
+          "date": "2026-11-29",
+          "after": {
+            "count": 7,
+            "total": 12,
+            "unit": "commits"
+          },
+          "verdict": "no-effect",
+          "confidence": "medium",
+          "why": "5 of 13 commits before (38%), 7 of 12 after (58%)."
+        }
+      ],
+      "status": "removed",
+      "resolved": {
+        "date": "2026-11-29",
+        "reason": "Made no difference"
+      }
+    },
+    {
+      "id": "R-003",
+      "added": "2026-11-01T00:00:00.000Z",
+      "friction": "Unclear who owns the release notes",
+      "change": {
+        "file": "CLAUDE.md",
+        "summary": "Ask before editing the changelog",
+        "kind": "other"
+      },
+      "signal": {
+        "type": "manual"
+      },
+      "baseline": null,
+      "reviewAfter": "2026-11-15",
+      "checks": [
+        {
+          "date": "2026-11-29",
+          "after": null,
+          "verdict": "manual",
+          "why": "No measurable signal was recorded. Ask the user whether it helped."
+        }
+      ],
+      "status": "active"
+    },
+    {
+      "id": "R-004",
+      "added": "2026-11-01T00:00:00.000Z",
+      "friction": "Agent rebuilt a component that already existed",
+      "change": {
+        "file": "CLAUDE.md",
+        "summary": "Look in src/ui first",
+        "anchor": "Look in src/ui",
+        "kind": "instruction"
+      },
+      "signal": {
+        "type": "commit-message",
+        "pattern": "kubernetes"
+      },
+      "baseline": {
+        "days": 30,
+        "count": 0,
+        "total": 13,
+        "unit": "commits"
+      },
+      "reviewAfter": "2026-11-15",
+      "checks": [
+        {
+          "date": "2026-11-29",
+          "after": {
+            "count": 0,
+            "total": 12,
+            "unit": "commits"
+          },
+          "verdict": "untestable",
+          "why": "The problem never showed up in the baseline window, so there is nothing to compare against."
+        }
+      ],
+      "status": "active"
+    },
+    {
+      "id": "R-005",
+      "added": "2026-11-25T00:00:00.000Z",
+      "friction": "Forms were built from scratch",
+      "change": {
+        "file": "CLAUDE.md",
+        "summary": "Reuse the existing form inputs",
+        "anchor": "Reuse the existing form inputs",
+        "kind": "instruction"
+      },
+      "signal": {
+        "type": "transcript",
+        "pattern": "component"
+      },
+      "baseline": {
+        "days": 30,
+        "count": 1,
+        "total": 6,
+        "unit": "sessions"
+      },
+      "reviewAfter": "2026-12-09",
+      "checks": [],
+      "status": "active"
+    }
+  ],
+  "declined": [
+    {
+      "id": "D-001",
+      "date": "2026-11-02",
+      "friction": "Test runs are slow",
+      "proposal": {
+        "summary": "Run only the tests for changed files",
+        "kind": "instruction"
+      },
+      "reason": "Missed regressions that way before"
+    }
+  ]
+}

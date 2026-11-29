@@ -1,0 +1,11 @@
+# Only the extension's own source and documents go into the package.
+# test/package.test.js checks the result.
+**
+!package.json
+!README.md
+!CHANGELOG.md
+!LICENSE
+!src/extension.js
+!src/model.js
+!media/icon.svg
+!media/icon.png
