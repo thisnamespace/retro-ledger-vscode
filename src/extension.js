@@ -1,0 +1,309 @@
+// @ts-check
+'use strict';
+
+// Retro Ledger for VS Code: a read-only view of what the retro-ledger skill
+// has recorded in a workspace.
+//
+// What this extension does, in full (test/privacy.test.js enforces it):
+//   reads     .retro/ledger.json and .retro/audit.jsonl in each workspace
+//             folder, and, when you open a rule, the file the ledger names,
+//             which must be inside that folder.
+//   writes    nothing.
+//   runs      nothing: no programs, no tasks, no terminals.
+//   network   none.
+//   model     none. Viewing the ledger costs no tokens. "Run a retro" only
+//             types a prompt into the chat box; you decide whether to send it.
+
+const vscode = require('vscode');
+const model = require('./model');
+
+const decoder = new TextDecoder();
+
+/** The file's text, or null if it does not exist. Other errors are thrown. */
+async function readText(uri) {
+  try {
+    return decoder.decode(await vscode.workspace.fs.readFile(uri));
+  } catch (error) {
+    if (error instanceof vscode.FileSystemError && error.code === 'FileNotFound') return null;
+    throw error;
+  }
+}
+
+const reason = (error) => String(error instanceof Error ? error.message : error).split('\n')[0].slice(0, 200);
+
+/** Ledger and audit log for one workspace folder. */
+async function loadFolder(folder) {
+  const retro = vscode.Uri.joinPath(folder.uri, '.retro');
+  const state = { folder, ledger: null, audit: null };
+  try {
+    const text = await readText(vscode.Uri.joinPath(retro, 'ledger.json'));
+    if (text !== null) state.ledger = model.parseLedger(text);
+  } catch (error) {
+    state.ledger = { ok: false, problem: `ledger.json could not be opened: ${reason(error)}` };
+  }
+  try {
+    const text = await readText(vscode.Uri.joinPath(retro, 'audit.jsonl'));
+    if (text !== null) state.audit = model.parseAudit(text);
+  } catch {
+    state.audit = { lines: [], unreadable: 1 };
+  }
+  return state;
+}
+
+/** Holds what was last read from disk and tells the views when it changes. */
+class Store {
+  constructor() {
+    /** @type {Array<{ folder: vscode.WorkspaceFolder, ledger: any, audit: any }>} */
+    this.folders = [];
+    this.today = model.utcDay();
+    this.emitter = new vscode.EventEmitter();
+    this.onDidChange = this.emitter.event;
+    this.loading = Promise.resolve();
+  }
+
+  refresh() {
+    this.loading = (async () => {
+      this.today = model.utcDay();
+      this.folders = await Promise.all((vscode.workspace.workspaceFolders ?? []).map(loadFolder));
+      this.emitter.fire(undefined);
+    })();
+    return this.loading;
+  }
+
+  withLedger() { return this.folders.filter((f) => f.ledger); }
+  withAudit() { return this.folders.filter((f) => f.audit); }
+
+  dueCount() {
+    return this.withLedger().reduce((n, f) => n + (f.ledger.ok ? model.summary(f.ledger, this.today).due : 0), 0);
+  }
+}
+
+/** Tooltip text from the ledger is shown as plain text, never as markdown or links. */
+function plainTooltip(lines) {
+  const tip = new vscode.MarkdownString();
+  lines.forEach((line, i) => {
+    if (i) tip.appendText('\n\n');
+    tip.appendText(line);
+  });
+  return tip;
+}
+
+/**
+ * @param {string} label
+ * @param {{ description?: string, icon?: string, tooltip?: string[], collapsible?: vscode.TreeItemCollapsibleState, command?: vscode.Command, contextValue?: string }} [options]
+ */
+function item(label, { description, icon, tooltip, collapsible = vscode.TreeItemCollapsibleState.None, command, contextValue } = {}) {
+  const treeItem = new vscode.TreeItem(label, collapsible);
+  if (description !== undefined) treeItem.description = description;
+  if (icon) treeItem.iconPath = new vscode.ThemeIcon(icon);
+  if (tooltip) treeItem.tooltip = plainTooltip(tooltip);
+  if (command) treeItem.command = command;
+  if (contextValue) treeItem.contextValue = contextValue;
+  return treeItem;
+}
+
+const folderNode = (state) => ({ kind: 'folder', state });
+
+class RulesProvider {
+  constructor(store) {
+    this.store = store;
+    this.emitter = new vscode.EventEmitter();
+    this.onDidChangeTreeData = this.emitter.event;
+    store.onDidChange(() => this.emitter.fire(undefined));
+  }
+
+  getChildren(node) {
+    if (!node) {
+      const folders = this.store.withLedger();
+      return folders.length > 1 ? folders.map(folderNode) : folders.length ? this.folderChildren(folders[0]) : [];
+    }
+    if (node.kind === 'folder') return this.folderChildren(node.state);
+    if (node.kind === 'group') return node.group.items.map(({ entry, view }) => ({ kind: node.group.id === 'declined' ? 'declined' : 'entry', entry, view, state: node.state }));
+    return [];
+  }
+
+  folderChildren(state) {
+    if (!state.ledger.ok) return [{ kind: 'problem', text: state.ledger.problem }];
+    return model.groups(state.ledger, this.store.today).map((group) => ({ kind: 'group', group, state }));
+  }
+
+  getTreeItem(node) {
+    const { Collapsed, Expanded } = vscode.TreeItemCollapsibleState;
+    switch (node.kind) {
+      case 'folder':
+        return item(node.state.folder.name, { icon: 'root-folder', collapsible: Expanded });
+      case 'group':
+        return item(node.group.label, { description: String(node.group.items.length), collapsible: node.group.expanded ? Expanded : Collapsed });
+      case 'problem':
+        return item(node.text, { icon: 'warning', tooltip: [node.text] });
+      case 'declined':
+        return item(node.view.label, { description: node.view.description, icon: node.view.icon, tooltip: node.view.tooltip, contextValue: 'declined' });
+      default:
+        return item(node.view.label, {
+          description: node.view.description,
+          icon: node.view.icon,
+          tooltip: node.view.tooltip,
+          contextValue: 'entry',
+          command: { command: 'retroLedger.openRule', title: 'Open rule', arguments: [node] },
+        });
+    }
+  }
+}
+
+class HistoryProvider {
+  constructor(store) {
+    this.store = store;
+    this.emitter = new vscode.EventEmitter();
+    this.onDidChangeTreeData = this.emitter.event;
+    store.onDidChange(() => this.emitter.fire(undefined));
+  }
+
+  limit() {
+    return vscode.workspace.getConfiguration('retroLedger').get('historyLimit', 200);
+  }
+
+  getChildren(node) {
+    if (!node) {
+      const folders = this.store.withAudit();
+      return folders.length > 1 ? folders.map(folderNode) : folders.length ? this.folderChildren(folders[0]) : [];
+    }
+    return node.kind === 'folder' ? this.folderChildren(node.state) : [];
+  }
+
+  folderChildren(state) {
+    const { lines, unreadable } = state.audit;
+    const newestFirst = [...lines].reverse();
+    const shown = newestFirst.slice(0, this.limit());
+    /** @type {any[]} */
+    const nodes = [{ kind: 'totals', view: model.totalsView(model.auditTotals(lines), unreadable) }, ...shown.map((line) => ({ kind: 'line', view: model.auditView(line) }))];
+    if (newestFirst.length > shown.length) nodes.push({ kind: 'more', text: `${newestFirst.length - shown.length} older entries not shown` });
+    return nodes;
+  }
+
+  getTreeItem(node) {
+    if (node.kind === 'folder') return item(node.state.folder.name, { icon: 'root-folder', collapsible: vscode.TreeItemCollapsibleState.Expanded });
+    if (node.kind === 'more') return item(node.text, { icon: 'ellipsis', tooltip: [node.text, 'Raise retroLedger.historyLimit to see more, or open the audit log.'] });
+    const at = node.view.at ? new Date(node.view.at) : null;
+    const when = at && !Number.isNaN(+at) ? at.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : undefined;
+    return item(node.view.label, { description: node.kind === 'totals' ? node.view.description : when, icon: node.view.icon, tooltip: node.view.tooltip });
+  }
+}
+
+/** Opens the file a rule lives in, at the rule's line when its text is still there. */
+async function openRule(node) {
+  if (!node || node.kind !== 'entry') return { opened: false };
+  const change = node.entry.change && typeof node.entry.change === 'object' ? node.entry.change : {};
+  const segments = model.safeSegments(change.file);
+  if (!segments) {
+    vscode.window.showWarningMessage(`Retro Ledger: the ledger names "${String(change.file)}", which is not a file inside this folder, so it was not opened.`);
+    return { opened: false };
+  }
+  const uri = vscode.Uri.joinPath(node.state.folder.uri, ...segments);
+  let text;
+  try {
+    text = await readText(uri);
+  } catch (error) {
+    vscode.window.showWarningMessage(`Retro Ledger: ${change.file} could not be opened: ${reason(error)}`);
+    return { opened: false };
+  }
+  if (text === null) {
+    vscode.window.showWarningMessage(`Retro Ledger: ${change.file} no longer exists.`);
+    return { opened: false };
+  }
+  const line = model.findAnchor(text, change.anchor);
+  const editor = await vscode.window.showTextDocument(uri, { preview: true });
+  if (line) {
+    const position = new vscode.Position(line - 1, 0);
+    editor.selection = new vscode.Selection(position, position);
+    editor.revealRange(new vscode.Range(position, position), vscode.TextEditorRevealType.InCenter);
+  } else if (change.anchor) {
+    vscode.window.showInformationMessage(`Retro Ledger: the rule's text is no longer in ${change.file}. It may have been edited or removed.`);
+  }
+  return { opened: true, line };
+}
+
+async function copyPrompt() {
+  await vscode.env.clipboard.writeText(model.RETRO_PROMPT);
+  vscode.window.showInformationMessage(`Copied ${model.RETRO_PROMPT}. Paste it into your coding agent's chat to run a retro.`);
+}
+
+/** Types the prompt into VS Code's chat box without sending it. */
+async function runRetro() {
+  try {
+    await vscode.commands.executeCommand('workbench.action.chat.open', { query: `${model.RETRO_PROMPT} `, isPartialQuery: true });
+  } catch {
+    await copyPrompt();
+  }
+}
+
+async function pickFolder(states, file) {
+  if (!states.length) {
+    vscode.window.showInformationMessage(`Retro Ledger: there is no .retro/${file} in this workspace yet.`);
+    return undefined;
+  }
+  if (states.length === 1) return states[0];
+  /** @type {Array<vscode.QuickPickItem & { state: any }>} */
+  const choices = states.map((s) => ({ label: s.folder.name, state: s }));
+  const picked = await vscode.window.showQuickPick(choices, { placeHolder: `Which folder's ${file}?` });
+  return picked?.state;
+}
+
+function activate(context) {
+  const store = new Store();
+  const rules = new RulesProvider(store);
+  const history = new HistoryProvider(store);
+  const statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 0);
+  statusBar.command = 'retroLedger.rules.focus';
+  statusBar.name = 'Retro Ledger';
+
+  const updateStatusBar = () => {
+    const due = store.dueCount();
+    const enabled = vscode.workspace.getConfiguration('retroLedger').get('statusBar', true);
+    statusBar.text = `$(history) ${due} due`;
+    statusBar.tooltip = `Retro Ledger: ${due === 1 ? '1 rule is' : `${due} rules are`} due for review. Click to see ${due === 1 ? 'it' : 'them'}.`;
+    if (enabled && due > 0) statusBar.show(); else statusBar.hide();
+  };
+  store.onDidChange(updateStatusBar);
+
+  let timer;
+  const refreshSoon = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => store.refresh(), 250);
+  };
+  const watcher = vscode.workspace.createFileSystemWatcher('**/.retro/{ledger.json,audit.jsonl}');
+  const openFile = (states, file) => async () => {
+    const state = await pickFolder(states(), file);
+    if (state) await vscode.window.showTextDocument(vscode.Uri.joinPath(state.folder.uri, '.retro', file), { preview: true });
+  };
+
+  context.subscriptions.push(
+    statusBar,
+    watcher,
+    watcher.onDidCreate(refreshSoon),
+    watcher.onDidChange(refreshSoon),
+    watcher.onDidDelete(refreshSoon),
+    vscode.workspace.onDidChangeWorkspaceFolders(refreshSoon),
+    // "Due" depends on today's date, so look again when the window comes back.
+    vscode.window.onDidChangeWindowState((state) => { if (state.focused && store.today !== model.utcDay()) refreshSoon(); }),
+    vscode.workspace.onDidChangeConfiguration((event) => {
+      if (event.affectsConfiguration('retroLedger')) { updateStatusBar(); history.emitter.fire(undefined); }
+    }),
+    vscode.window.createTreeView('retroLedger.rules', { treeDataProvider: rules, showCollapseAll: true }),
+    vscode.window.createTreeView('retroLedger.history', { treeDataProvider: history }),
+    vscode.commands.registerCommand('retroLedger.refresh', () => store.refresh()),
+    vscode.commands.registerCommand('retroLedger.openRule', openRule),
+    vscode.commands.registerCommand('retroLedger.runRetro', runRetro),
+    vscode.commands.registerCommand('retroLedger.copyPrompt', copyPrompt),
+    vscode.commands.registerCommand('retroLedger.openLedger', openFile(() => store.withLedger(), 'ledger.json')),
+    vscode.commands.registerCommand('retroLedger.openAuditLog', openFile(() => store.withAudit(), 'audit.jsonl')),
+    { dispose: () => clearTimeout(timer) },
+  );
+
+  store.refresh();
+  // Returned for the extension's own integration tests. Not a public API.
+  return { store, rules, history, statusBar };
+}
+
+function deactivate() {}
+
+module.exports = { activate, deactivate };

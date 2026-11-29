@@ -1,0 +1,17 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      dev-tooling:
+        patterns: ['*']
+    ignore:
+      # Kept at the oldest VS Code the extension supports. Raising it drops
+      # support for older VS Code, so it is a deliberate change, not an update.
+      - dependency-name: '@types/vscode'
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

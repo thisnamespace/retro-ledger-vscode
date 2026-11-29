@@ -1,1 +1,89 @@
-# retro-ledger-vscode
+# Retro Ledger for VS Code
+
+See which rules your coding agent's retros added, whether they helped, and what was shared with the model.
+
+This is a viewer for the [retro-ledger](https://github.com/thisnamespace/retro-ledger) skill. The skill does the work: it runs retros, records each change in `.retro/ledger.json` with a signal it can count, and later scores whether the change helped. This extension shows you that ledger. It reads two files and changes nothing.
+
+## What you see
+
+An activity bar panel with two views.
+
+**Rules** lists every change the skill has recorded, grouped by what needs doing:
+
+| Group | Meaning |
+|---|---|
+| Due for review | Past its review date and waiting for you to keep or remove it |
+| Being measured | Recorded, not yet due |
+| Kept | You kept it |
+| Removed | You took it out |
+| Declined | Proposals you turned down, which the skill will not suggest again |
+
+Each rule shows its last recorded verdict: helped, no effect, inconclusive, too early to tell, untestable, or needs your judgement. Hover for the full story: the friction, the change, how it is measured, the counts before and after, and your reason if you gave one. Click a rule to open its file at the rule's line. If the rule's text is no longer there, it says so.
+
+**History** shows the skill's audit log, newest first: each setup, evidence run, recorded change, score and decision, with which tool and model ran it as the agent reported. The first line keeps a running total of how much session text has been sent to the model and roughly how many tokens that came to.
+
+The **status bar** shows how many rules are due for review, and is hidden when none are.
+
+## Running a retro
+
+**Run a Retro in Chat** opens VS Code's chat with `/retro-ledger` typed in. It does not send it: nothing reaches a model until you press Enter.
+
+If you use another agent, such as Claude Code, use **Copy Retro Prompt** and paste it into that agent's chat. The chat command VS Code offers for this is not part of its documented API, so if it is missing, the extension copies the prompt instead.
+
+## Privacy
+
+What the extension does, in full:
+
+| | |
+|---|---|
+| Reads | `.retro/ledger.json` and `.retro/audit.jsonl` in each workspace folder. When you open a rule, the file the ledger names, and only if it is inside that folder |
+| Writes | Nothing |
+| Runs | Nothing: no programs, tasks or terminals |
+| Network | None |
+| Model | None. Viewing the ledger uses no tokens |
+
+Each row is enforced by a test in [`test/privacy.test.js`](test/privacy.test.js). The tests read the source for network calls, process launches, file writes and modules other than VS Code's own, and check that text from the ledger is shown as plain text, never as markdown or links.
+
+Because it executes nothing, it runs in Restricted Mode, the state VS Code puts a folder in before you trust it, and in virtual workspaces.
+
+The ledger and audit log are written by the skill, so the skill's own [privacy section](https://github.com/thisnamespace/retro-ledger#privacy) covers what they contain. In short: counts, dates and descriptions in the agent's words, never the text of your sessions.
+
+The source is two files, about 650 lines, with no dependencies. The published extension contains those two files, an icon and these documents, and a test checks that.
+
+## Limits
+
+- **Verdicts are as last recorded.** The extension shows the verdict from the skill's most recent `check`, not one worked out today. Working it out would mean running the skill's scripts, and this extension runs nothing. Ask your agent for a retro to update them.
+- **A rule is found by its text.** The skill stores one line of each rule. If you edit that line, the extension can no longer find the rule and says so.
+- **It only shows what the skill wrote.** If a ledger was edited by hand, the extension shows it as it is, and ignores fields it does not recognise.
+
+## Settings
+
+| Setting | Default | |
+|---|---|---|
+| `retroLedger.statusBar` | `true` | Show the count of rules due for review |
+| `retroLedger.historyLimit` | `200` | How many audit log entries the History view shows |
+
+## Install
+
+Not on the Marketplace yet. To try it, download the `.vsix` from a [release](https://github.com/thisnamespace/retro-ledger-vscode/releases) or a CI run, then in VS Code run **Extensions: Install from VSIX...** from the Command Palette.
+
+You also need the [retro-ledger](https://github.com/thisnamespace/retro-ledger) skill, which writes the ledger.
+
+## Development
+
+```sh
+npm test               # logic, privacy, manifest and package tests
+npm run typecheck      # checks the JavaScript against VS Code's types
+npm run test:vscode    # runs the extension inside a real VS Code; downloads VS Code first
+npm run package        # builds the .vsix
+```
+
+The tests use a ledger and audit log written by the real skill scripts. To rebuild them after the skill changes, with a checkout of retro-ledger beside this one:
+
+```sh
+npm run fixtures -- ../retro-ledger
+```
+
+## Licence
+
+MIT
