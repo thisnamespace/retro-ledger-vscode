@@ -59,12 +59,19 @@ class Store {
     this.emitter = new vscode.EventEmitter();
     this.onDidChange = this.emitter.event;
     this.loading = Promise.resolve();
+    this.generation = 0;
   }
 
   refresh() {
+    // Two refreshes can overlap, for example a click on Refresh during a
+    // file-watcher refresh. Only the most recent one may replace the data.
+    const generation = ++this.generation;
     this.loading = (async () => {
-      this.today = model.utcDay();
-      this.folders = await Promise.all((vscode.workspace.workspaceFolders ?? []).map(loadFolder));
+      const today = model.utcDay();
+      const folders = await Promise.all((vscode.workspace.workspaceFolders ?? []).map(loadFolder));
+      if (generation !== this.generation) return;
+      this.today = today;
+      this.folders = folders;
       this.emitter.fire(undefined);
     })();
     return this.loading;
@@ -159,7 +166,7 @@ class HistoryProvider {
   }
 
   limit() {
-    return vscode.workspace.getConfiguration('retroLedger').get('historyLimit', 200);
+    return model.clampHistoryLimit(vscode.workspace.getConfiguration('retroLedger').get('historyLimit', 200));
   }
 
   getChildren(node) {
@@ -189,25 +196,48 @@ class HistoryProvider {
   }
 }
 
+/**
+ * Whether the path, or any folder on the way to it, is a symbolic link. A
+ * link could point outside the workspace folder, so such files are not read.
+ * A path that does not exist yet is not a link.
+ */
+async function throughSymlink(folderUri, segments) {
+  for (let i = 1; i <= segments.length; i++) {
+    let stat;
+    try {
+      stat = await vscode.workspace.fs.stat(vscode.Uri.joinPath(folderUri, ...segments.slice(0, i)));
+    } catch (error) {
+      if (error instanceof vscode.FileSystemError && error.code === 'FileNotFound') return false;
+      throw error;
+    }
+    if (stat.type & vscode.FileType.SymbolicLink) return true;
+  }
+  return false;
+}
+
 /** Opens the file a rule lives in, at the rule's line when its text is still there. */
 async function openRule(node) {
   if (!node || node.kind !== 'entry') return { opened: false };
   const change = node.entry.change && typeof node.entry.change === 'object' ? node.entry.change : {};
   const segments = model.safeSegments(change.file);
   if (!segments) {
-    vscode.window.showWarningMessage(`Retro Ledger: the ledger names "${String(change.file)}", which is not a file inside this folder, so it was not opened.`);
+    vscode.window.showWarningMessage(model.notice('outsideFolder', { file: change.file }));
     return { opened: false };
   }
   const uri = vscode.Uri.joinPath(node.state.folder.uri, ...segments);
   let text;
   try {
+    if (await throughSymlink(node.state.folder.uri, segments)) {
+      vscode.window.showWarningMessage(model.notice('symlink', { file: change.file }));
+      return { opened: false };
+    }
     text = await readText(uri);
   } catch (error) {
-    vscode.window.showWarningMessage(`Retro Ledger: ${change.file} could not be opened: ${reason(error)}`);
+    vscode.window.showWarningMessage(model.notice('unreadable', { file: change.file, detail: reason(error) }));
     return { opened: false };
   }
   if (text === null) {
-    vscode.window.showWarningMessage(`Retro Ledger: ${change.file} no longer exists.`);
+    vscode.window.showWarningMessage(model.notice('missing', { file: change.file }));
     return { opened: false };
   }
   const line = model.findAnchor(text, change.anchor);
@@ -217,14 +247,14 @@ async function openRule(node) {
     editor.selection = new vscode.Selection(position, position);
     editor.revealRange(new vscode.Range(position, position), vscode.TextEditorRevealType.InCenter);
   } else if (change.anchor) {
-    vscode.window.showInformationMessage(`Retro Ledger: the rule's text is no longer in ${change.file}. It may have been edited or removed.`);
+    vscode.window.showInformationMessage(model.notice('anchorGone', { file: change.file }));
   }
   return { opened: true, line };
 }
 
 async function copyPrompt() {
   await vscode.env.clipboard.writeText(model.RETRO_PROMPT);
-  vscode.window.showInformationMessage(`Copied ${model.RETRO_PROMPT}. Paste it into your coding agent's chat to run a retro.`);
+  vscode.window.showInformationMessage(model.notice('copied'));
 }
 
 /** Types the prompt into VS Code's chat box without sending it. */
@@ -238,7 +268,7 @@ async function runRetro() {
 
 async function pickFolder(states, file) {
   if (!states.length) {
-    vscode.window.showInformationMessage(`Retro Ledger: there is no .retro/${file} in this workspace yet.`);
+    vscode.window.showInformationMessage(model.notice('noFile', { file }));
     return undefined;
   }
   if (states.length === 1) return states[0];

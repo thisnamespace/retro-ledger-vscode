@@ -38,24 +38,26 @@ What the extension does, in full:
 
 | | |
 |---|---|
-| Reads | `.retro/ledger.json` and `.retro/audit.jsonl` in each workspace folder. When you open a rule, the file the ledger names, and only if it is inside that folder |
+| Reads | `.retro/ledger.json` and `.retro/audit.jsonl` in each workspace folder. When you open a rule, the file the ledger names, and only if it is inside that folder and no part of its path is a symbolic link |
 | Writes | Nothing |
 | Runs | Nothing: no programs, tasks or terminals |
 | Network | None |
 | Model | None. Viewing the ledger uses no tokens |
 
-Each row is enforced by a test in [`test/privacy.test.js`](test/privacy.test.js). The tests read the source for network calls, process launches, file writes and modules other than VS Code's own, and check that text from the ledger is shown as plain text, never as markdown or links.
+Each row is enforced by a test in [`test/privacy.test.js`](test/privacy.test.js). The tests read the source for network calls, process launches, file writes and modules other than VS Code's own, and check that text from the ledger is shown as plain text, never as markdown or links. That covers notifications too: VS Code makes `[text](link)` in a notification clickable, so square brackets from the ledger are shown as round ones.
 
 Because it executes nothing, it runs in Restricted Mode, the state VS Code puts a folder in before you trust it, and in virtual workspaces.
 
 The ledger and audit log are written by the skill, so the skill's own [privacy section](https://github.com/thisnamespace/retro-ledger#privacy) covers what they contain: counts, dates and descriptions in the agent's words, never the text of your sessions.
 
-The source is two files, about 650 lines, with no dependencies. The published extension contains those two files, two icons and these documents, and a test checks that.
+The source is two files, about 710 lines, with no dependencies. The published extension contains those two files, two icons and these documents, and a test checks that.
 
 ## Limits
 
 - The verdict shown is the one from the skill's most recent `check`. Working out a fresh one would mean running the skill's scripts, and this extension runs nothing. Ask your agent for a retro to update them.
-- A rule is found by its text: the skill stores one line of each rule. If you edit that line, the extension can no longer find the rule and says so.
+- A rule is found by its text: the skill stores one line of each rule. If you edit that line, the extension can no longer find the rule and says so. If the line appears more than once in the file, it opens the first, which is the one the skill checks too.
+- Review dates are UTC days, as the skill records them, so a rule can move to Due for review in the evening or the morning depending on where you are. History shows times in your local time.
+- The extension starts when a window opens on a folder that already has a `.retro/ledger.json` or `.retro/audit.jsonl`, or when you open its panel. If a retro writes the ledger for the first time while the window is open, the status bar count appears once you open the panel or reload the window. Starting in every folder to watch for that would cost every other project a little startup time.
 - If a ledger was edited by hand, the extension shows it as it is, and ignores fields it does not recognise.
 
 ## Settings
@@ -63,7 +65,7 @@ The source is two files, about 650 lines, with no dependencies. The published ex
 | Setting | Default | |
 |---|---|---|
 | `retroLedger.statusBar` | `true` | Show the count of rules due for review |
-| `retroLedger.historyLimit` | `200` | How many audit log entries the History view shows |
+| `retroLedger.historyLimit` | `200` | How many audit log entries the History view shows, from 10 to 5000 |
 
 ## Install
 

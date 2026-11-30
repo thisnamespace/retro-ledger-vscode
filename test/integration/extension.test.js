@@ -141,6 +141,67 @@ suite('Retro Ledger inside VS Code', () => {
     }
   });
 
+  test('a file name shaped like a link reaches the notification as plain text', async () => {
+    const hostile = '[Open rule](command:workbench.action.terminal.new)';
+    const restore = await withLedger((data) => {
+      data.entries[3].change.file = hostile;
+      return data;
+    });
+    const shown = [];
+    const original = vscode.window.showWarningMessage;
+    vscode.window.showWarningMessage = (message, ...rest) => { shown.push(message); return Promise.resolve(undefined); };
+    try {
+      const result = await vscode.commands.executeCommand('retroLedger.openRule', await entryNode('R-004'));
+      assert.deepEqual(result, { opened: false });
+      assert.deepEqual(shown, ['Retro Ledger: (Open rule)(command:workbench.action.terminal.new) no longer exists.']);
+    } finally {
+      vscode.window.showWarningMessage = original;
+      await restore();
+    }
+  });
+
+  test('a rule file reached through a symbolic link is not opened', async function () {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const root = folder().fsPath;
+    try {
+      fs.symlinkSync(path.join(root, 'CLAUDE.md'), path.join(root, 'linked.md'));
+      fs.symlinkSync(root, path.join(root, 'linked-dir'), 'dir');
+    } catch {
+      this.skip(); // Windows without the right to create links
+    }
+    try {
+      for (const file of ['linked.md', 'linked-dir/CLAUDE.md']) {
+        const restore = await withLedger((data) => {
+          data.entries[3].change.file = file;
+          return data;
+        });
+        try {
+          const result = await vscode.commands.executeCommand('retroLedger.openRule', await entryNode('R-004'));
+          assert.deepEqual(result, { opened: false }, file);
+        } finally {
+          await restore();
+        }
+      }
+    } finally {
+      fs.rmSync(path.join(root, 'linked.md'), { force: true });
+      fs.rmSync(path.join(root, 'linked-dir'), { force: true });
+    }
+  });
+
+  test('when two refreshes overlap, only the later one updates the views', async () => {
+    let fired = 0;
+    const sub = api.store.onDidChange(() => { fired++; });
+    try {
+      const first = api.store.refresh();
+      const second = api.store.refresh();
+      await Promise.all([first, second]);
+      assert.equal(fired, 1);
+    } finally {
+      sub.dispose();
+    }
+  });
+
   test('the History view lists the audit log newest first, after the totals', async () => {
     const nodes = await api.history.getChildren();
     assert.equal(nodes.length, 13);
