@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.1.1
+
+- The empty panel now says the retro-ledger skill is installed separately and links to how to install it, before offering to run a retro.
+- The Marketplace description and README say the same up front. The README's Install section lists both stores.
+
+### Fixed
+
+- A file name in the ledger could contain `[text](command:…)`, and VS Code turns that into a clickable link when it appears in a notification. Clicking it would run the command, even in Restricted Mode. Every notification is now built in one place, which shows square brackets as round ones, joins lines and shortens long values. Error messages get the same treatment, as they can include the file's path.
+- Opening a rule no longer follows a symbolic link, which could point outside the workspace folder.
+- When two refreshes overlapped, the older one could finish last and show older data. Only the latest now updates the views.
+- `retroLedger.historyLimit` is kept between 10 and 5000 even if settings.json holds another value.
+- Review dates in tooltips say they are UTC.
+
+### Build
+
+- Every GitHub Action is pinned to a commit. The publish workflow uses the same artifact action versions as the test workflow.
+- The check that the test fixtures match the skill's output runs weekly and on pull requests that change the fixtures, rather than on every pull request.
+
 ## 0.1.0
 
 First version.

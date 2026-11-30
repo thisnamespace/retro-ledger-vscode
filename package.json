@@ -1,8 +1,8 @@
 {
   "name": "retro-ledger",
   "displayName": "Retro Ledger",
-  "description": "See which rules your coding agent's retros added, whether they helped, and what was shared with the model. It only reads the files the retro-ledger skill writes.",
-  "version": "0.1.0",
+  "description": "See which rules your coding agent's retros added, whether they helped, and what was shared with the model. Needs the retro-ledger skill, installed separately; this extension only reads the files it writes.",
+  "version": "0.1.1",
   "publisher": "thisnamespace",
   "license": "MIT",
   "repository": {
@@ -67,11 +67,11 @@
     "viewsWelcome": [
       {
         "view": "retroLedger.rules",
-        "contents": "No ledger in this workspace yet.\n\nThis panel shows the rules the retro-ledger skill has recorded and whether they helped. It only reads .retro/ledger.json, and viewing it uses no tokens.\n\n[Run a retro](command:retroLedger.runRetro)\n\n[Copy the retro prompt](command:retroLedger.copyPrompt)\n\n[About retro-ledger](https://github.com/thisnamespace/retro-ledger)"
+        "contents": "No ledger in this workspace yet.\n\nThis panel shows what the retro-ledger skill records. The skill is installed separately, in your coding agent, and this extension does not include it.\n\n[Install the skill](https://github.com/thisnamespace/retro-ledger#install)\n\nOnce it is installed, run a retro:\n\n[Run a retro in chat](command:retroLedger.runRetro)\n\n[Copy the retro prompt](command:retroLedger.copyPrompt)\n\nViewing this panel only reads .retro/ledger.json and uses no tokens."
       },
       {
         "view": "retroLedger.history",
-        "contents": "No audit log yet. It appears after the skill's first run and shows what each run did and what was shared with the model."
+        "contents": "No audit log yet. It appears after the retro-ledger skill's first run, and shows what each run did and what was shared with the model."
       }
     ],
     "commands": [

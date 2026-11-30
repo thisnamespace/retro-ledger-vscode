@@ -115,7 +115,7 @@ function entryView(entry, today) {
   } else {
     tooltip.push('Not scored yet.');
   }
-  if (status === 'active') tooltip.push(due ? `Due for review since ${reviewAfter}.` : `Due for review on ${reviewAfter || '?'}.`);
+  if (status === 'active') tooltip.push(due ? `Due for review since ${reviewAfter} (UTC, as the skill records dates).` : `Due for review on ${reviewAfter || '?'} (UTC, as the skill records dates).`);
   else tooltip.push(`${status === 'kept' ? 'Kept' : 'Removed'}${resolved?.date ? ` on ${str(resolved.date)}` : ''}${resolved?.reason ? `: ${str(resolved.reason)}` : '.'}`);
   if (entry.playbook) tooltip.push(`Suggested by the playbook entry "${str(entry.playbook)}".`);
 
@@ -296,6 +296,39 @@ function totalsView(totals, unreadable) {
   };
 }
 
+// ---- Notifications ------------------------------------------------------------
+
+// VS Code turns [text](link) in a notification into a link, and opens it with
+// command links allowed. The ledger and error messages can contain anything,
+// so square brackets become round ones and line breaks become spaces before
+// any of it is put into a notification.
+function messageSafe(value, max = 120) {
+  const text = String(value).replace(/[\r\n\t\u2028\u2029]+/g, ' ').replace(/\[/g, '(').replace(/\]/g, ')');
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
+const NOTICES = {
+  outsideFolder: ({ file }) => `Retro Ledger: the ledger names "${file}", which is not a file inside this folder, so it was not opened.`,
+  symlink: ({ file }) => `Retro Ledger: ${file} is reached through a symbolic link, so it was not opened.`,
+  unreadable: ({ file, detail }) => `Retro Ledger: ${file} could not be opened: ${detail}`,
+  missing: ({ file }) => `Retro Ledger: ${file} no longer exists.`,
+  anchorGone: ({ file }) => `Retro Ledger: the rule's text is no longer in ${file}. It may have been edited or removed.`,
+  copied: () => `Copied ${RETRO_PROMPT}. Paste it into your coding agent's chat to run a retro.`,
+  noFile: ({ file }) => `Retro Ledger: there is no .retro/${file} in this workspace yet.`,
+};
+
+/** The text of a notification, with every value passed through messageSafe. */
+function notice(kind, values = {}) {
+  const safe = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, messageSafe(value)]));
+  return NOTICES[kind](safe);
+}
+
+/** The History view's entry limit, kept within the range the setting declares. */
+function clampHistoryLimit(value) {
+  const n = Math.floor(Number(value));
+  return Number.isFinite(n) ? Math.min(5000, Math.max(10, n)) : 200;
+}
+
 // ---- Files --------------------------------------------------------------------
 
 /** The 1-based line holding `anchor`, or null if it is not there. */
@@ -335,4 +368,7 @@ module.exports = {
   totalsView,
   findAnchor,
   safeSegments,
+  messageSafe,
+  notice,
+  clampHistoryLimit,
 };
