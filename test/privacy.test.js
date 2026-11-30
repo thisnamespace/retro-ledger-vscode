@@ -43,7 +43,7 @@ test('nothing in the source writes, moves or deletes a file', () => {
 
 test('the files it reads are the two in .retro/ and, on request, the rule file the ledger names', () => {
   const reads = [...all.matchAll(/workspace\.fs\.(\w+)\(/g)].map((m) => m[1]);
-  assert.deepEqual([...new Set(reads)], ['readFile']);
+  assert.deepEqual([...new Set(reads)].sort(), ['readFile', 'stat']);
   const ext = files.find((f) => f.name === 'extension.js').code;
   assert.equal((ext.match(/readText\(/g) ?? []).length, 4, 'one helper plus three call sites');
   assert.match(ext, /readText\(vscode\.Uri\.joinPath\(retro, 'ledger\.json'\)\)/);
@@ -51,6 +51,18 @@ test('the files it reads are the two in .retro/ and, on request, the rule file t
   // The rule file is read only after its path has been checked.
   assert.match(ext, /const segments = model\.safeSegments\(change\.file\);\s*\n\s*if \(!segments\) \{/);
   assert.match(ext, /text = await readText\(uri\);/);
+  // ...and after checking that no part of the path is a symbolic link.
+  assert.ok(ext.indexOf('await throughSymlink(node.state.folder.uri, segments)') < ext.indexOf('text = await readText(uri);'));
+  assert.match(ext, /stat\.type & vscode\.FileType\.SymbolicLink/);
+});
+
+test('every notification is built by model.notice, which removes link syntax', () => {
+  const ext = files.find((f) => f.name === 'extension.js').code;
+  const calls = [...ext.matchAll(/show(?:Warning|Information|Error)Message\(([^;]*?)\);/g)].map((m) => m[1]);
+  assert.equal(calls.length, 7);
+  for (const arg of calls) assert.match(arg, /^model\.notice\('\w+'(, \{[^}]*\})?\)$/, `a notification takes ${arg}`);
+  assert.equal(/show(?:Warning|Information|Error)Message\(\s*`/.test(ext), false);
+  assert.equal(/(showQuickPick|setStatusBarMessage|showInputBox)\([^)]*change\./.test(ext), false, 'ledger text reaches another message surface');
 });
 
 test('text from the ledger is never rendered as markdown, HTML or command links', () => {
