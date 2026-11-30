@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Run a Retro in Chat and Copy Retro Prompt now ask whether the retro-ledger skill is installed when the workspace has no ledger yet. Before, the prompt went to an agent that might not have the skill, and the agent guessed. **Copy install command** copies `npx skills add thisnamespace/retro-ledger` for you to run in a terminal. **Carry on** runs the retro as before. The extension still runs nothing itself.
+
 ## 0.1.2
 
 - The listing's homepage link now goes to https://thisnamespace.com/retro-ledger, a page on the publisher's site about the skill and this extension, with install steps and links to both stores. The source is still linked from the listing as the repository.

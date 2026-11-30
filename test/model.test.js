@@ -198,6 +198,8 @@ test('notification text never contains a link, whatever the ledger or an error s
 test('notification text stays readable and short', () => {
   assert.equal(model.notice('missing', { file: 'docs/AGENTS.md' }), 'Retro Ledger: docs/AGENTS.md no longer exists.');
   assert.equal(model.notice('copied'), "Copied /retro-ledger. Paste it into your coding agent's chat to run a retro.");
+  assert.equal(model.notice('installCopied'), 'Copied "npx skills add thisnamespace/retro-ledger". Run it in a terminal, then run the retro again.');
+  assert.equal(model.notice('firstRun'), 'Is the retro-ledger skill installed in your coding agent?');
   assert.equal(model.messageSafe('[a](b)'), '(a)(b)');
   assert.equal(model.messageSafe('x'.repeat(500)).length, 120);
   assert.equal(model.messageSafe(undefined), 'undefined');
