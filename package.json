@@ -2,7 +2,7 @@
   "name": "retro-ledger",
   "displayName": "Retro Ledger",
   "description": "See which rules your coding agent's retros added, whether they helped, and what was shared with the model. Needs the retro-ledger skill, installed separately; this extension only reads the files it writes.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publisher": "thisnamespace",
   "license": "MIT",
   "repository": {
@@ -12,7 +12,7 @@
   "bugs": {
     "url": "https://github.com/thisnamespace/retro-ledger-vscode/issues"
   },
-  "homepage": "https://github.com/thisnamespace/retro-ledger-vscode#readme",
+  "homepage": "https://thisnamespace.com",
   "engines": {
     "vscode": "^1.90.0"
   },
