@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.3
 
 - Run a Retro in Chat and Copy Retro Prompt now ask whether the retro-ledger skill is installed when the workspace has no ledger yet. Before, the prompt went to an agent that might not have the skill, and the agent guessed. **Copy install command** copies `npx skills add thisnamespace/retro-ledger` for you to run in a terminal. **Carry on** runs the retro as before. The extension still runs nothing itself.
+- The README's Install section shows the install command and says that Run a Retro in Chat uses Copilot, so the skill has to be installed for Copilot to work with that button. A new line covers an agent that doesn't recognise `/retro-ledger`, which is what a teammate sees after cloning a repository with a committed ledger.
 
 ## 0.1.2
 
