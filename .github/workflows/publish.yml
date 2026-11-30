@@ -33,7 +33,10 @@ jobs:
             echo "Tag $GITHUB_REF_NAME does not match the version in package.json ($version)." >&2
             exit 1
           fi
-      - run: npm ci
+      # No install scripts: this job builds the file that is published, so nothing a
+      # dependency ships should get to run code here. The tests and vsce package
+      # work without them.
+      - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run package
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
