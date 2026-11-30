@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- The empty panel now says the retro-ledger skill is installed separately and links to how to install it, before offering to run a retro.
+- The Marketplace description and README say the same up front. The README's Install section lists both stores.
+
 ## 0.1.0
 
 First version.

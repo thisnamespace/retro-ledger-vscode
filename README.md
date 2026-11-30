@@ -2,7 +2,9 @@
 
 See which rules your coding agent's retros added, whether they helped, and what was shared with the model.
 
-This is a viewer for the [retro-ledger](https://github.com/thisnamespace/retro-ledger) skill. The skill does the work: it runs retros, records each change in `.retro/ledger.json` with a signal it can count, and later scores whether the change helped. This extension shows you that ledger. It only reads, and it changes nothing.
+**You need the [retro-ledger skill](https://github.com/thisnamespace/retro-ledger#install) as well. It is installed separately, and this extension shows nothing until it has run in your workspace.**
+
+The skill does the work: it runs retros, records each change in `.retro/ledger.json` with a signal it can count, and later scores whether the change helped. This extension shows you that ledger. It only reads, and it changes nothing.
 
 ## What you see
 
@@ -65,9 +67,9 @@ The source is two files, about 650 lines, with no dependencies. The published ex
 
 ## Install
 
-Not on the Marketplace yet. To try it, download the `.vsix` from a [release](https://github.com/thisnamespace/retro-ledger-vscode/releases) or a CI run, then in VS Code run **Extensions: Install from VSIX...** from the Command Palette.
-
-You also need the [retro-ledger](https://github.com/thisnamespace/retro-ledger) skill, which writes the ledger.
+1. Install the retro-ledger skill in your coding agent. Its README has [the instructions](https://github.com/thisnamespace/retro-ledger#install). Installing this extension does not install the skill.
+2. Install this extension. Search for "Retro Ledger" in the Extensions view, or get it from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=thisnamespace.retro-ledger) for VS Code or [Open VSX](https://open-vsx.org/extension/thisnamespace/retro-ledger) for Cursor, VSCodium and other editors built on VS Code.
+3. Ask your agent for a retro. The panel fills in once the skill has written `.retro/ledger.json`.
 
 ## Development
 

@@ -41,6 +41,10 @@ test('every view the code creates is declared, and menus refer only to declared 
       for (const view of entry.when.matchAll(/view == ([\w.]+)/g)) assert.ok(views.includes(view[1]), `${where} refers to view ${view[1]}`);
     }
   }
+  const rulesWelcome = pkg.contributes.viewsWelcome.find((w) => w.view === 'retroLedger.rules').contents;
+  assert.match(rulesWelcome, /\[Install the skill\]\(https:\/\/github\.com\/thisnamespace\/retro-ledger#install\)/);
+  assert.ok(rulesWelcome.indexOf('Install the skill') < rulesWelcome.indexOf('command:retroLedger.runRetro'), 'install link comes before the run link');
+  assert.match(pkg.description, /Needs the retro-ledger skill/);
   for (const welcome of pkg.contributes.viewsWelcome) {
     assert.ok(views.includes(welcome.view));
     for (const link of welcome.contents.matchAll(/\(command:([\w.]+)\)/g)) assert.ok(commands.has(link[1]), `welcome links to ${link[1]}`);
