@@ -61,7 +61,7 @@ test('each rule says where it stands, in words a person can read', () => {
     'Last scored 2026-11-29: helped. 4 of 13 commits before (31%), 1 of 12 after (8%).',
     'Kept on 2026-11-29: Typo fixes stopped',
   ]);
-  assert.ok(views['R-004'].tooltip.includes('Due for review since 2026-11-15.'));
+  assert.ok(views['R-004'].tooltip.includes('Due for review since 2026-11-15 (UTC, as the skill records dates).'));
   assert.ok(views['R-005'].tooltip.includes('Not scored yet.'));
   assert.ok(views['R-005'].tooltip.includes('Measured by sessions where you typed something matching /component/.'));
   assert.ok(views['R-003'].tooltip.includes('Not measured. You are asked whether it helped.'));
@@ -167,4 +167,43 @@ test('only paths inside the workspace folder are followed', () => {
   for (const bad of ['../outside.md', 'docs/../../x', '/etc/hosts', '\\\\server\\share\\x', 'C:\\Windows\\x', 'c:/x', '', '   ', 'a\0b', null, 7]) {
     assert.equal(model.safeSegments(bad), null, `followed ${JSON.stringify(bad)}`);
   }
+});
+
+// The pattern VS Code uses to find links in notification text
+// (src/vs/base/common/linkedText.ts). Anything it matches becomes clickable.
+const VSCODE_LINK = /\[([^\]]+)\]\(((?:https?:\/\/|command:|file:)[^\)\s]+)(?: (["'])(.+?)(\3))?\)/gi;
+const hostile = [
+  '[Open rule](command:workbench.action.terminal.new)',
+  'docs/[x](https://example.com/a)',
+  '[a](file:///etc/passwd)',
+  'notes\n[b](command:x)',
+  "[c](command:x 'title')",
+  ']](command:x)[[',
+];
+
+test('notification text never contains a link, whatever the ledger or an error says', () => {
+  for (const value of hostile) {
+    for (const kind of ['outsideFolder', 'symlink', 'missing', 'anchorGone', 'noFile']) {
+      const text = model.notice(kind, { file: value });
+      assert.equal(text.match(VSCODE_LINK), null, `${kind} with ${JSON.stringify(value)} gave a link: ${text}`);
+      assert.equal(/[\[\]\r\n]/.test(text), false, text);
+    }
+    const unreadable = model.notice('unreadable', { file: 'CLAUDE.md', detail: `EACCES: permission denied, open '/w/${value}'` });
+    assert.equal(unreadable.match(VSCODE_LINK), null, unreadable);
+  }
+  // The pattern itself does find links in raw text, so the check above means something.
+  assert.equal('see [Open rule](command:workbench.action.terminal.new)'.match(VSCODE_LINK).length, 1);
+});
+
+test('notification text stays readable and short', () => {
+  assert.equal(model.notice('missing', { file: 'docs/AGENTS.md' }), 'Retro Ledger: docs/AGENTS.md no longer exists.');
+  assert.equal(model.notice('copied'), "Copied /retro-ledger. Paste it into your coding agent's chat to run a retro.");
+  assert.equal(model.messageSafe('[a](b)'), '(a)(b)');
+  assert.equal(model.messageSafe('x'.repeat(500)).length, 120);
+  assert.equal(model.messageSafe(undefined), 'undefined');
+});
+
+test('the history limit stays within the range the setting declares', () => {
+  assert.deepEqual([0, -5, 3, 10, 200, 4999.7, 5000, 1e9, '50', 'lots', null, undefined, NaN, Infinity].map(model.clampHistoryLimit),
+    [10, 10, 10, 10, 200, 4999, 5000, 5000, 50, 200, 10, 200, 200, 200]);
 });
