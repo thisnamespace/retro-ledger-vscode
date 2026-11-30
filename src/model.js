@@ -12,6 +12,9 @@
 
 const SUPPORTED_VERSION = 1;
 const RETRO_PROMPT = '/retro-ledger';
+// Installs the skill for the coding agents it finds, Copilot included. The
+// extension only copies it; the user runs it.
+const INSTALL_COMMAND = 'npx skills add thisnamespace/retro-ledger';
 
 const VERDICTS = {
   helped: { label: 'helped', icon: 'pass' },
@@ -315,6 +318,21 @@ const NOTICES = {
   anchorGone: ({ file }) => `Retro Ledger: the rule's text is no longer in ${file}. It may have been edited or removed.`,
   copied: () => `Copied ${RETRO_PROMPT}. Paste it into your coding agent's chat to run a retro.`,
   noFile: ({ file }) => `Retro Ledger: there is no .retro/${file} in this workspace yet.`,
+  firstRun: () => 'Is the retro-ledger skill installed in your coding agent?',
+  installCopied: () => `Copied "${INSTALL_COMMAND}". Run it in a terminal, then run the retro again.`,
+};
+
+// Asked before a retro when no workspace folder has a ledger yet. Without the
+// skill, the agent receives a command it does not know and improvises. This
+// extension cannot tell whether the skill is installed without reading outside
+// .retro/, so it asks instead.
+const FIRST_RUN = {
+  options: {
+    modal: true,
+    detail: `There is no ledger in this workspace yet. This extension only shows what the skill records, and the skill is installed separately. Copy the install command to run it yourself in a terminal, or carry on if the skill is already installed.`,
+  },
+  install: 'Copy install command',
+  carryOn: 'Carry on',
 };
 
 /** The text of a notification, with every value passed through messageSafe. */
@@ -354,6 +372,8 @@ function safeSegments(file) {
 module.exports = {
   SUPPORTED_VERSION,
   RETRO_PROMPT,
+  INSTALL_COMMAND,
+  FIRST_RUN,
   VERDICTS,
   utcDay,
   parseLedger,

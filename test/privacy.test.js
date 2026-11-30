@@ -59,8 +59,9 @@ test('the files it reads are the two in .retro/ and, on request, the rule file t
 test('every notification is built by model.notice, which removes link syntax', () => {
   const ext = files.find((f) => f.name === 'extension.js').code;
   const calls = [...ext.matchAll(/show(?:Warning|Information|Error)Message\(([^;]*?)\);/g)].map((m) => m[1]);
-  assert.equal(calls.length, 7);
-  for (const arg of calls) assert.match(arg, /^model\.notice\('\w+'(, \{[^}]*\})?\)$/, `a notification takes ${arg}`);
+  assert.equal(calls.length, 9);
+  // Options and buttons, where there are any, are fixed text from model.FIRST_RUN.
+  for (const arg of calls) assert.match(arg, /^model\.notice\('\w+'(, \{[^}]*\})?\)(, model\.FIRST_RUN\.\w+)*$/, `a notification takes ${arg}`);
   assert.equal(/show(?:Warning|Information|Error)Message\(\s*`/.test(ext), false);
   assert.equal(/(showQuickPick|setStatusBarMessage|showInputBox)\([^)]*change\./.test(ext), false, 'ledger text reaches another message surface');
 });
@@ -75,4 +76,13 @@ test('running a retro only types the prompt into the chat box', () => {
   assert.match(ext, /executeCommand\('workbench\.action\.chat\.open', \{ query: `\$\{model\.RETRO_PROMPT\} `, isPartialQuery: true \}\)/);
   const commands = [...ext.matchAll(/executeCommand\(\s*'([^']+)'/g)].map((m) => m[1]);
   assert.deepEqual(commands, ['workbench.action.chat.open']);
+});
+
+test('the install command is only ever copied, never run', () => {
+  const ext = files.find((f) => f.name === 'extension.js').code;
+  const model = require('../src/model');
+  assert.equal(model.INSTALL_COMMAND, 'npx skills add thisnamespace/retro-ledger');
+  const copied = [...ext.matchAll(/clipboard\.writeText\(([^)]*)\)/g)].map((m) => m[1]);
+  assert.deepEqual(copied.sort(), ['model.INSTALL_COMMAND', 'model.RETRO_PROMPT']);
+  assert.equal((ext.match(/INSTALL_COMMAND/g) ?? []).length, 1, 'used anywhere other than the clipboard');
 });
