@@ -86,3 +86,13 @@ test('the homepage is the Retro Ledger page on the publisher site', () => {
   assert.equal(pkg.homepage, 'https://thisnamespace.com/retro-ledger');
   assert.equal(pkg.repository.url, 'https://github.com/thisnamespace/retro-ledger-vscode');
 });
+
+test('the README gives the size of the source to within 5%', () => {
+  const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+  const claimed = Number(readme.match(/two files, about (\d+) lines/)?.[1]);
+  const actual = ['extension.js', 'model.js']
+    .map((f) => fs.readFileSync(path.join(root, 'src', f), 'utf8').split('\n').length - 1)
+    .reduce((a, b) => a + b, 0);
+  assert.ok(claimed, 'the README states a line count for the source');
+  assert.ok(Math.abs(claimed - actual) <= actual * 0.05, `the README says about ${claimed} lines and the source has ${actual}`);
+});
