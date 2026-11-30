@@ -2,7 +2,7 @@
 
 ## 0.1.2
 
-- The listing's homepage link now goes to thisnamespace.com, the publisher's site, which links back to this extension on both stores. The source is still linked from the listing as the repository.
+- The listing's homepage link now goes to https://thisnamespace.com/retro-ledger, a page on the publisher's site about the skill and this extension, with install steps and links to both stores. The source is still linked from the listing as the repository.
 
 ## 0.1.1
 
