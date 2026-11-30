@@ -256,4 +256,53 @@ suite('Retro Ledger inside VS Code', () => {
     // differs between machines, so this only checks that the command finishes.
     await vscode.commands.executeCommand('retroLedger.runRetro');
   });
+
+  suite('before the first retro, with no ledger in the workspace', () => {
+    let original;
+    let saved;
+    let asked;
+    let answer;
+
+    setup(async () => {
+      saved = await vscode.workspace.fs.readFile(ledgerUri());
+      const refreshed = nextRefresh();
+      await vscode.workspace.fs.delete(ledgerUri());
+      await refreshed;
+      asked = [];
+      original = vscode.window.showInformationMessage;
+      vscode.window.showInformationMessage = (message, ...rest) => {
+        asked.push(message);
+        return Promise.resolve(rest.length ? answer : undefined);
+      };
+      await vscode.env.clipboard.writeText('unchanged');
+    });
+
+    teardown(async () => {
+      vscode.window.showInformationMessage = original;
+      const refreshed = nextRefresh();
+      await vscode.workspace.fs.writeFile(ledgerUri(), saved);
+      await refreshed;
+    });
+
+    test('Run a Retro asks whether the skill is installed, and can copy its install command', async () => {
+      answer = model.FIRST_RUN.install;
+      await vscode.commands.executeCommand('retroLedger.runRetro');
+      assert.deepEqual(asked, [model.notice('firstRun'), model.notice('installCopied')]);
+      assert.equal(await vscode.env.clipboard.readText(), 'npx skills add thisnamespace/retro-ledger');
+    });
+
+    test('Copy Retro Prompt asks too, and copies the prompt once the user carries on', async () => {
+      answer = model.FIRST_RUN.carryOn;
+      await vscode.commands.executeCommand('retroLedger.copyPrompt');
+      assert.deepEqual(asked, [model.notice('firstRun'), model.notice('copied')]);
+      assert.equal(await vscode.env.clipboard.readText(), '/retro-ledger');
+    });
+
+    test('dismissing the question does nothing', async () => {
+      answer = undefined;
+      await vscode.commands.executeCommand('retroLedger.copyPrompt');
+      assert.deepEqual(asked, [model.notice('firstRun')]);
+      assert.equal(await vscode.env.clipboard.readText(), 'unchanged');
+    });
+  });
 });
