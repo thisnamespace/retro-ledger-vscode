@@ -32,6 +32,8 @@ The **status bar** shows how many rules are due for review, and is hidden when n
 
 If you use another agent, such as Claude Code, use **Copy Retro Prompt** and paste it into that agent's chat. The chat command VS Code offers for this is not part of its documented API, so if it is missing, the extension copies the prompt instead.
 
+Until the workspace has a ledger, both commands first ask whether the skill is installed. Without it, your agent gets a command it does not know and tries to guess what to do. Choose **Copy install command** to copy `npx skills add thisnamespace/retro-ledger`, run it in a terminal yourself, then run the retro again. It finds the coding agents on your machine, Copilot included, and installs the skill for the ones you pick. If the skill is already installed, choose **Carry on**. The extension cannot check for the skill without reading outside `.retro/`, so it asks instead.
+
 ## Privacy
 
 What the extension does, in full:
@@ -39,7 +41,7 @@ What the extension does, in full:
 | | |
 |---|---|
 | Reads | `.retro/ledger.json` and `.retro/audit.jsonl` in each workspace folder. When you open a rule, the file the ledger names, and only if it is inside that folder and no part of its path is a symbolic link |
-| Writes | Nothing |
+| Writes | No files. The copy commands put the retro prompt or the skill's install command on the clipboard |
 | Runs | Nothing: no programs, tasks or terminals |
 | Network | None |
 | Model | None. Viewing the ledger uses no tokens |

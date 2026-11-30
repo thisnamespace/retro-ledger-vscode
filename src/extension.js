@@ -13,6 +13,8 @@
 //   network   none.
 //   model     none. Viewing the ledger costs no tokens. "Run a retro" only
 //             types a prompt into the chat box; you decide whether to send it.
+//             Before the first retro it can copy the skill's install command,
+//             which you run yourself.
 
 const vscode = require('vscode');
 const model = require('./model');
@@ -257,6 +259,22 @@ async function copyPrompt() {
   vscode.window.showInformationMessage(model.notice('copied'));
 }
 
+/**
+ * Whether to go on with a retro. When no folder has a ledger yet, asks whether
+ * the skill is installed, and can copy its install command. Returns false if
+ * the user copied the command or dismissed the question.
+ */
+async function readyForRetro(store) {
+  await store.loading;
+  if (store.withLedger().length) return true;
+  const choice = await vscode.window.showInformationMessage(model.notice('firstRun'), model.FIRST_RUN.options, model.FIRST_RUN.install, model.FIRST_RUN.carryOn);
+  if (choice === model.FIRST_RUN.install) {
+    await vscode.env.clipboard.writeText(model.INSTALL_COMMAND);
+    vscode.window.showInformationMessage(model.notice('installCopied'));
+  }
+  return choice === model.FIRST_RUN.carryOn;
+}
+
 /** Types the prompt into VS Code's chat box without sending it. */
 async function runRetro() {
   try {
@@ -322,8 +340,8 @@ function activate(context) {
     vscode.window.createTreeView('retroLedger.history', { treeDataProvider: history }),
     vscode.commands.registerCommand('retroLedger.refresh', () => store.refresh()),
     vscode.commands.registerCommand('retroLedger.openRule', openRule),
-    vscode.commands.registerCommand('retroLedger.runRetro', runRetro),
-    vscode.commands.registerCommand('retroLedger.copyPrompt', copyPrompt),
+    vscode.commands.registerCommand('retroLedger.runRetro', async () => { if (await readyForRetro(store)) await runRetro(); }),
+    vscode.commands.registerCommand('retroLedger.copyPrompt', async () => { if (await readyForRetro(store)) await copyPrompt(); }),
     vscode.commands.registerCommand('retroLedger.openLedger', openFile(() => store.withLedger(), 'ledger.json')),
     vscode.commands.registerCommand('retroLedger.openAuditLog', openFile(() => store.withAudit(), 'audit.jsonl')),
     { dispose: () => clearTimeout(timer) },
