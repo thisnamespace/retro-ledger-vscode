@@ -54,7 +54,7 @@ Because it executes nothing, it runs in Restricted Mode, the state VS Code puts 
 
 The ledger and audit log are written by the skill, so the skill's own [privacy section](https://github.com/thisnamespace/retro-ledger#privacy) covers what they contain: counts, dates and descriptions in the agent's words, never the text of your sessions.
 
-The source is two files, about 710 lines, with no dependencies. The published extension contains those two files, two icons and these documents, and a test checks that.
+The source is two files, about 750 lines, with no dependencies. The published extension contains those two files, two icons and these documents, and a test checks that.
 
 ## Limits
 
