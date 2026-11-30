@@ -135,7 +135,7 @@ test('each kind of audit line is described in plain words', () => {
     'Declined D-001 (instruction)',
     'Setup: sharing corrections on, sharing errors on',
     'Recorded R-005 (instruction)',
-    'Evidence: 4 corrections, 2 errors shared · ~478 tokens',
+    'Evidence: 4 corrections, 2 errors shared · ~542 tokens',
     'Scored R-001 helped, R-002 no effect, R-003 needs your judgement, R-004 untestable',
     'R-001 kept',
     'R-002 removed',
