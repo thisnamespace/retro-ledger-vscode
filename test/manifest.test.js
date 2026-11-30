@@ -81,3 +81,8 @@ test('the Marketplace icon is a PNG of at least 128 by 128 pixels', () => {
   assert.ok(width >= 128 && height >= 128, `${width}x${height}`);
   assert.equal(width, height);
 });
+
+test('the homepage is the Retro Ledger page on the publisher site', () => {
+  assert.equal(pkg.homepage, 'https://thisnamespace.com/retro-ledger');
+  assert.equal(pkg.repository.url, 'https://github.com/thisnamespace/retro-ledger-vscode');
+});

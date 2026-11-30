@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- The listing's homepage link now goes to https://thisnamespace.com/retro-ledger, a page on the publisher's site about the skill and this extension, with install steps and links to both stores. The source is still linked from the listing as the repository.
+
 ## 0.1.1
 
 - The empty panel now says the retro-ledger skill is installed separately and links to how to install it, before offering to run a retro.
