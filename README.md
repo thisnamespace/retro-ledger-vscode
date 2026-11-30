@@ -34,6 +34,8 @@ If you use another agent, such as Claude Code, use **Copy Retro Prompt** and pas
 
 Until the workspace has a ledger, both commands first ask whether the skill is installed. Without it, your agent gets a command it does not know and tries to guess what to do. Choose **Copy install command** to copy `npx skills add thisnamespace/retro-ledger`, run it in a terminal yourself, then run the retro again. It finds the coding agents on your machine, Copilot included, and installs the skill for the ones you pick. If the skill is already installed, choose **Carry on**. The extension cannot check for the skill without reading outside `.retro/`, so it asks instead.
 
+If your agent does not recognise `/retro-ledger`, the skill is not installed for that agent. This happens without the question above when someone else's ledger is committed to the repository. Install the skill as in [Install](#install), then run the retro again.
+
 ## Privacy
 
 What the extension does, in full:
@@ -71,7 +73,13 @@ The source is two files, about 710 lines, with no dependencies. The published ex
 
 ## Install
 
-1. Install the retro-ledger skill in your coding agent. Its README has [the instructions](https://github.com/thisnamespace/retro-ledger#install). Installing this extension does not install the skill.
+1. Install the retro-ledger skill in your coding agent. Installing this extension does not install the skill. In a terminal, run:
+
+   ```sh
+   npx skills add thisnamespace/retro-ledger
+   ```
+
+   Pick the agent you will run retros in. **Run a Retro in Chat** uses VS Code's own chat, which is Copilot, so pick Copilot for that button. A skill installed only for Claude Code, as a plugin or in `.claude/skills`, is not visible to Copilot. The skill's README has [the other ways to install it](https://github.com/thisnamespace/retro-ledger#install).
 2. Install this extension. Search for "Retro Ledger" in the Extensions view, or get it from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=thisnamespace.retro-ledger) for VS Code or [Open VSX](https://open-vsx.org/extension/thisnamespace/retro-ledger) for Cursor, VSCodium and other editors built on VS Code.
 3. Ask your agent for a retro. The panel fills in once the skill has written `.retro/ledger.json`.
 
