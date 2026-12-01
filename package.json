@@ -173,7 +173,8 @@
     "typecheck": "tsc -p jsconfig.json",
     "test:vscode": "vscode-test",
     "package": "vsce package",
-    "fixtures": "node scripts/make-fixtures.mjs"
+    "fixtures": "node scripts/make-fixtures.mjs",
+    "test:coverage": "node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=lcov.info test/*.test.js"
   },
   "devDependencies": {
     "@types/vscode": "1.90.0",
