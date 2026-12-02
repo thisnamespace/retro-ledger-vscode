@@ -306,7 +306,7 @@ function totalsView(totals, unreadable) {
 // so square brackets become round ones and line breaks become spaces before
 // any of it is put into a notification.
 function messageSafe(value, max = 120) {
-  const text = String(value).replace(/[\r\n\t\u2028\u2029]+/g, ' ').replace(/\[/g, '(').replace(/\]/g, ')');
+  const text = String(value).replace(/[\r\n\t\u2028\u2029]+/g, ' ').replaceAll('[', '(').replaceAll(']', ')');
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
@@ -365,7 +365,7 @@ function safeSegments(file) {
   if (typeof file !== 'string' || !file.trim()) return null;
   if (file.startsWith('/') || file.startsWith('\\') || /^[A-Za-z]:/.test(file) || file.includes('\0')) return null;
   const segments = file.split(/[\\/]+/).filter((s) => s && s !== '.');
-  if (!segments.length || segments.some((s) => s === '..')) return null;
+  if (!segments.length || segments.includes('..')) return null;
   return segments;
 }
 
