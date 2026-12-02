@@ -113,7 +113,11 @@ function item(label, { description, icon, tooltip, collapsible = vscode.TreeItem
 
 const folderNode = (state) => ({ kind: 'folder', state });
 
-class RulesProvider {
+/**
+ * What the two tree views share: each redraws when the store changes, and
+ * shows one folder's contents directly or a node for each of several.
+ */
+class FolderTreeProvider {
   constructor(store) {
     this.store = store;
     this.emitter = new vscode.EventEmitter();
@@ -121,10 +125,25 @@ class RulesProvider {
     store.onDidChange(() => this.emitter.fire(undefined));
   }
 
+  /** @param {any[]} folders */
+  roots(folders) {
+    if (folders.length > 1) return folders.map(folderNode);
+    return folders.length ? this.folderChildren(folders[0]) : [];
+  }
+
+  /**
+   * @param {any} _state
+   * @returns {any[]}
+   */
+  folderChildren(_state) {
+    return [];
+  }
+}
+
+class RulesProvider extends FolderTreeProvider {
   getChildren(node) {
     if (!node) {
-      const folders = this.store.withLedger();
-      return folders.length > 1 ? folders.map(folderNode) : folders.length ? this.folderChildren(folders[0]) : [];
+      return this.roots(this.store.withLedger());
     }
     if (node.kind === 'folder') return this.folderChildren(node.state);
     if (node.kind === 'group') return node.group.items.map(({ entry, view }) => ({ kind: node.group.id === 'declined' ? 'declined' : 'entry', entry, view, state: node.state }));
@@ -159,22 +178,14 @@ class RulesProvider {
   }
 }
 
-class HistoryProvider {
-  constructor(store) {
-    this.store = store;
-    this.emitter = new vscode.EventEmitter();
-    this.onDidChangeTreeData = this.emitter.event;
-    store.onDidChange(() => this.emitter.fire(undefined));
-  }
-
+class HistoryProvider extends FolderTreeProvider {
   limit() {
     return model.clampHistoryLimit(vscode.workspace.getConfiguration('retroLedger').get('historyLimit', 200));
   }
 
   getChildren(node) {
     if (!node) {
-      const folders = this.store.withAudit();
-      return folders.length > 1 ? folders.map(folderNode) : folders.length ? this.folderChildren(folders[0]) : [];
+      return this.roots(this.store.withAudit());
     }
     return node.kind === 'folder' ? this.folderChildren(node.state) : [];
   }
@@ -212,14 +223,14 @@ async function throughSymlink(folderUri, segments) {
       if (error instanceof vscode.FileSystemError && error.code === 'FileNotFound') return false;
       throw error;
     }
-    if (stat.type & vscode.FileType.SymbolicLink) return true;
+    if ((stat.type & vscode.FileType.SymbolicLink) !== 0) return true;
   }
   return false;
 }
 
 /** Opens the file a rule lives in, at the rule's line when its text is still there. */
 async function openRule(node) {
-  if (!node || node.kind !== 'entry') return { opened: false };
+  if (node?.kind !== 'entry') return { opened: false };
   const change = node.entry.change && typeof node.entry.change === 'object' ? node.entry.change : {};
   const segments = model.safeSegments(change.file);
   if (!segments) {
@@ -308,7 +319,8 @@ function activate(context) {
     const due = store.dueCount();
     const enabled = vscode.workspace.getConfiguration('retroLedger').get('statusBar', true);
     statusBar.text = `$(history) ${due} due`;
-    statusBar.tooltip = `Retro Ledger: ${due === 1 ? '1 rule is' : `${due} rules are`} due for review. Click to see ${due === 1 ? 'it' : 'them'}.`;
+    const dueText = due === 1 ? '1 rule is' : `${due} rules are`;
+    statusBar.tooltip = `Retro Ledger: ${dueText} due for review. Click to see ${due === 1 ? 'it' : 'them'}.`;
     if (enabled && due > 0) statusBar.show(); else statusBar.hide();
   };
   store.onDidChange(updateStatusBar);
@@ -347,11 +359,13 @@ function activate(context) {
     { dispose: () => clearTimeout(timer) },
   );
 
-  store.refresh();
+  void store.refresh();
   // Returned for the extension's own integration tests. Not a public API.
   return { store, rules, history, statusBar };
 }
 
-function deactivate() {}
+function deactivate() {
+  // Nothing to do: VS Code disposes what activate() put in context.subscriptions.
+}
 
 module.exports = { activate, deactivate };
