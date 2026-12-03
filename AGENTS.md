@@ -10,3 +10,7 @@ Without the skill, follow its main rules:
 - Don't put a bold label in front of an ordinary sentence.
 - Name a source or drop the claim.
 - Use British spelling.
+
+# Before committing
+
+Before each commit, run `npm test`, and also `npm run test:vscode` when `src/` or `test/integration/` changed. Commit only when both pass.
