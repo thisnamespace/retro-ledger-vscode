@@ -23,6 +23,8 @@ Commit subjects follow [Conventional Commits](https://www.conventionalcommits.or
 
 Use `feat` or `fix` for anything a person using the extension would notice, such as `fix(tree): Show the review date in the label`. A breaking change has `!` before the colon and a `BREAKING CHANGE:` footer that says what breaks. The backwards compatibility rule below still decides whether it may be made.
 
+When a commit holds a choice a reader would question, add a trailer that says who made it. `Human-Decision:` is a choice the owner made, and ends with where the owner said it: the issue, a review comment or the session. `Agent-Decision:` is a choice nobody had made, so the agent made it; say what was chosen and what was turned down. Most commits need neither. Never write `Human-Decision` for something the owner did not say.
+
 ## Security and privacy
 
 `test/privacy.test.js` checks that the source cannot reach the network, run a program or write a file, and that text from the ledger is shown as plain text. Never weaken or delete it. The extension has no dependencies, and `test/package.test.js` checks which files are published.
