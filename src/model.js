@@ -82,6 +82,49 @@ function describeCount(m) {
   return `${m.count} of ${m.total} ${str(m.unit, 'items')}`;
 }
 
+// Optional parts of a sentence, each empty when the value is missing.
+const kindNote = (kind) => (kind ? ` (${str(kind)})` : '');
+const dateNote = (date) => (date ? ` on ${str(date)}` : '');
+const reasonNote = (reason) => (reason ? `: ${str(reason)}` : '.');
+const hasItems = (items) => Array.isArray(items) && items.length > 0;
+const joined = (items) => items.map((x) => str(x)).join(', ');
+
+/** The description and icon an entry shows beside its name. */
+function entryBadge(status, verdict, due, reviewAfter) {
+  if (status === 'kept') return { description: 'kept', icon: 'check' };
+  if (status === 'removed') return { description: 'removed', icon: 'trash' };
+  if (verdict) return { description: due ? `${verdict.label} · awaiting decision` : verdict.label, icon: verdict.icon };
+  if (due) return { description: 'due for review', icon: 'bell' };
+  return { description: reviewAfter ? `review from ${reviewAfter}` : 'not scored yet', icon: 'clock' };
+}
+
+function baselineLine(baseline) {
+  const counted = describeCount(baseline);
+  if (!counted) return null;
+  const days = num(baseline.days) === null ? '' : ` in the ${baseline.days} days before it was recorded`;
+  return `Before: ${counted}${days}.`;
+}
+
+function lastCheckLine(last, verdict) {
+  if (!last) return 'Not scored yet.';
+  const after = describeCount(last.after);
+  const confidence = last.confidence === 'low' ? ' (low confidence)' : '';
+  let reason = '';
+  if (last.why) reason = ` ${str(last.why)}`;
+  else if (after) reason = ` After: ${after}.`;
+  const label = verdict ? verdict.label : str(last.verdict, 'unknown');
+  return `Last scored ${str(last.date, '?')}: ${label}${confidence}.${reason}`;
+}
+
+function statusLine(status, due, reviewAfter, resolved) {
+  if (status === 'active') {
+    return due
+      ? `Due for review since ${reviewAfter} (UTC, as the skill records dates).`
+      : `Due for review on ${reviewAfter || '?'} (UTC, as the skill records dates).`;
+  }
+  return `${status === 'kept' ? 'Kept' : 'Removed'}${dateNote(resolved?.date)}${reasonNote(resolved?.reason)}`;
+}
+
 /**
  * What one recorded change looks like in the Rules view.
  * The verdict shown is the last one recorded by the skill's `check` command;
@@ -96,30 +139,16 @@ function entryView(entry, today) {
   const due = status === 'active' && reviewAfter !== '' && reviewAfter <= today;
   const change = isObject(entry.change) ? entry.change : {};
   const resolved = isObject(entry.resolved) ? entry.resolved : null;
-
-  let description;
-  let icon;
-  if (status === 'kept') { description = 'kept'; icon = 'check'; }
-  else if (status === 'removed') { description = 'removed'; icon = 'trash'; }
-  else if (verdict) { description = due ? `${verdict.label} · awaiting decision` : verdict.label; icon = verdict.icon; }
-  else if (due) { description = 'due for review'; icon = 'bell'; }
-  else { description = reviewAfter ? `review from ${reviewAfter}` : 'not scored yet'; icon = 'clock'; }
+  const { description, icon } = entryBadge(status, verdict, due, reviewAfter);
 
   const id = str(entry.id, '?');
   const tooltip = [`${id}: ${str(entry.friction, '(no description)')}`];
   if (change.summary) tooltip.push(`Change: ${str(change.summary)}`);
-  if (change.file) tooltip.push(`File: ${str(change.file)}${change.kind ? ` (${str(change.kind)})` : ''}`);
+  if (change.file) tooltip.push(`File: ${str(change.file)}${kindNote(change.kind)}`);
   tooltip.push(describeSignal(entry.signal));
-  const baseline = describeCount(entry.baseline);
-  if (baseline) tooltip.push(`Before: ${baseline}${num(entry.baseline.days) !== null ? ` in the ${entry.baseline.days} days before it was recorded` : ''}.`);
-  if (last) {
-    const after = describeCount(last.after);
-    tooltip.push(`Last scored ${str(last.date, '?')}: ${verdict ? verdict.label : str(last.verdict, 'unknown')}${last.confidence === 'low' ? ' (low confidence)' : ''}.${last.why ? ` ${str(last.why)}` : after ? ` After: ${after}.` : ''}`);
-  } else {
-    tooltip.push('Not scored yet.');
-  }
-  if (status === 'active') tooltip.push(due ? `Due for review since ${reviewAfter} (UTC, as the skill records dates).` : `Due for review on ${reviewAfter || '?'} (UTC, as the skill records dates).`);
-  else tooltip.push(`${status === 'kept' ? 'Kept' : 'Removed'}${resolved?.date ? ` on ${str(resolved.date)}` : ''}${resolved?.reason ? `: ${str(resolved.reason)}` : '.'}`);
+  const baseline = baselineLine(entry.baseline);
+  if (baseline) tooltip.push(baseline);
+  tooltip.push(lastCheckLine(last, verdict), statusLine(status, due, reviewAfter, resolved));
   if (entry.playbook) tooltip.push(`Suggested by the playbook entry "${str(entry.playbook)}".`);
 
   return { id, label: str(entry.friction, id), description, icon, tooltip, due, status };
@@ -130,8 +159,8 @@ function declinedView(item) {
   const id = str(item.id, '?');
   const tooltip = [`${id}: ${str(item.friction, '(no description)')}`];
   if (proposal.summary) tooltip.push(`Proposed: ${str(proposal.summary)}`);
-  if (proposal.file) tooltip.push(`File: ${str(proposal.file)}${proposal.kind ? ` (${str(proposal.kind)})` : ''}`);
-  tooltip.push(`Declined${item.date ? ` on ${str(item.date)}` : ''}${item.reason ? `: ${str(item.reason)}` : '.'}`);
+  if (proposal.file) tooltip.push(`File: ${str(proposal.file)}${kindNote(proposal.kind)}`);
+  tooltip.push(`Declined${dateNote(item.date)}${reasonNote(item.reason)}`);
   if (item.playbook) tooltip.push(`Suggested by the playbook entry "${str(item.playbook)}".`);
   tooltip.push('The skill will not propose this again unless the evidence clearly changes.');
   return { id, label: str(item.friction, id), description: 'declined', icon: 'close', tooltip };
@@ -204,58 +233,73 @@ function sharedParts(shared) {
 
 const AUDIT_ICONS = { setup: 'gear', evidence: 'eye', add: 'add', decline: 'close', check: 'pulse', resolve: 'check-all' };
 
+const settingChange = (c) => `${settingName(c.setting)} ${c.to ? 'on' : 'off'}`;
+const verdictLabel = (r) => `${str(r.id, '?')} ${VERDICTS[r.verdict]?.label ?? str(r.verdict, '?')}`;
+const reasonGiven = (d) => (d.reasonGiven ? 'A reason was recorded in the ledger.' : 'No reason was given.');
+
+function resolvedAs(status) {
+  if (status === 'kept' || status === 'removed') return status;
+  return str(status, 'resolved');
+}
+
+function setupView(d, tooltip) {
+  const changes = Array.isArray(d.changes) ? d.changes.filter(isObject) : [];
+  if (Array.isArray(d.using)) tooltip.push(`Session history used: ${hasItems(d.using) ? joined(d.using) : 'none'}.`);
+  if (isObject(d.sharing)) {
+    const on = Object.entries(d.sharing).filter(([, v]) => v === true).map(([k]) => k);
+    tooltip.push(`Sharing with the model: ${on.length ? on.join(', ') : 'nothing'}.`);
+  }
+  if (d.firstRun) return 'First setup';
+  return changes.length ? `Setup: ${changes.map(settingChange).join(', ')}` : 'Setup checked, nothing changed';
+}
+
+function evidenceView(d, tooltip) {
+  const parts = sharedParts(d.shared);
+  const size = num(d.approxTokens);
+  const shared = parts.length ? `${parts.join(', ')} shared` : 'no session text shared';
+  const sizeNote = size === null ? '' : ` · ${tokens(size)}`;
+  if (isObject(d.window)) tooltip.push(`Looked at ${str(d.window.from, '?')} to ${str(d.window.to, '?')}.`);
+  const sources = hasItems(d.using) ? ` from ${joined(d.using)}` : '';
+  if (num(d.sessionsRead) !== null) tooltip.push(`Read ${plural(d.sessionsRead, 'session')}${sources}.`);
+  tooltip.push(parts.length ? `Printed into the conversation, so sent to the model: ${parts.join(', ')}.` : 'No text from any session was printed.');
+  if (size !== null) tooltip.push(`The whole report was about ${tokens(size)}, of which ${tokens(num(d.approxTokensOfSessionText) ?? 0)} was session text.`);
+  if (hasItems(d.playbookCandidates)) tooltip.push(`Playbook entries matched: ${joined(d.playbookCandidates)}.`);
+  return `Evidence: ${shared}${sizeNote}`;
+}
+
+function addView(d, tooltip) {
+  if (d.file) tooltip.push(`In ${str(d.file)}.`);
+  if (d.signal) tooltip.push(`Signal: ${str(d.signal)}.`);
+  if (describeCount(d.baseline)) tooltip.push(`Baseline: ${describeCount(d.baseline)}.`);
+  if (d.playbook) tooltip.push(`From the playbook entry "${str(d.playbook)}".`);
+  return `Recorded ${str(d.id, 'a change')}${kindNote(d.kind)}`;
+}
+
+/** Each command's label, adding its details to the tooltip. */
+const AUDIT_VIEWS = {
+  setup: setupView,
+  evidence: evidenceView,
+  add: addView,
+  decline: (d, tooltip) => {
+    tooltip.push(reasonGiven(d));
+    return `Declined ${str(d.id, 'a proposal')}${kindNote(d.kind)}`;
+  },
+  check: (d) => {
+    const results = Array.isArray(d.results) ? d.results.filter(isObject) : [];
+    return `Scored ${results.map(verdictLabel).join(', ') || 'nothing'}`;
+  },
+  resolve: (d, tooltip) => {
+    tooltip.push(reasonGiven(d));
+    return `${str(d.id, 'A change')} ${resolvedAs(d.status)}`;
+  },
+};
+
 /** What one audit log line looks like in the History view. */
 function auditView(line) {
   const d = isObject(line.details) ? line.details : {};
-  let label;
   const tooltip = [];
-  switch (line.command) {
-    case 'setup': {
-      const changes = Array.isArray(d.changes) ? d.changes.filter(isObject) : [];
-      label = d.firstRun ? 'First setup' : changes.length
-        ? `Setup: ${changes.map((c) => `${settingName(c.setting)} ${c.to ? 'on' : 'off'}`).join(', ')}`
-        : 'Setup checked, nothing changed';
-      if (Array.isArray(d.using)) tooltip.push(`Session history used: ${d.using.length ? d.using.map((x) => str(x)).join(', ') : 'none'}.`);
-      if (isObject(d.sharing)) {
-        const on = Object.entries(d.sharing).filter(([, v]) => v === true).map(([k]) => k);
-        tooltip.push(`Sharing with the model: ${on.length ? on.join(', ') : 'nothing'}.`);
-      }
-      break;
-    }
-    case 'evidence': {
-      const parts = sharedParts(d.shared);
-      const size = num(d.approxTokens);
-      label = `Evidence: ${parts.length ? `${parts.join(', ')} shared` : 'no session text shared'}${size !== null ? ` · ${tokens(size)}` : ''}`;
-      if (isObject(d.window)) tooltip.push(`Looked at ${str(d.window.from, '?')} to ${str(d.window.to, '?')}.`);
-      if (num(d.sessionsRead) !== null) tooltip.push(`Read ${plural(d.sessionsRead, 'session')}${Array.isArray(d.using) && d.using.length ? ` from ${d.using.map((x) => str(x)).join(', ')}` : ''}.`);
-      tooltip.push(parts.length ? `Printed into the conversation, so sent to the model: ${parts.join(', ')}.` : 'No text from any session was printed.');
-      if (size !== null) tooltip.push(`The whole report was about ${tokens(size)}, of which ${tokens(num(d.approxTokensOfSessionText) ?? 0)} was session text.`);
-      if (Array.isArray(d.playbookCandidates) && d.playbookCandidates.length) tooltip.push(`Playbook entries matched: ${d.playbookCandidates.map((x) => str(x)).join(', ')}.`);
-      break;
-    }
-    case 'add':
-      label = `Recorded ${str(d.id, 'a change')}${d.kind ? ` (${str(d.kind)})` : ''}`;
-      if (d.file) tooltip.push(`In ${str(d.file)}.`);
-      if (d.signal) tooltip.push(`Signal: ${str(d.signal)}.`);
-      if (describeCount(d.baseline)) tooltip.push(`Baseline: ${describeCount(d.baseline)}.`);
-      if (d.playbook) tooltip.push(`From the playbook entry "${str(d.playbook)}".`);
-      break;
-    case 'decline':
-      label = `Declined ${str(d.id, 'a proposal')}${d.kind ? ` (${str(d.kind)})` : ''}`;
-      tooltip.push(d.reasonGiven ? 'A reason was recorded in the ledger.' : 'No reason was given.');
-      break;
-    case 'check': {
-      const results = Array.isArray(d.results) ? d.results.filter(isObject) : [];
-      label = `Scored ${results.map((r) => `${str(r.id, '?')} ${VERDICTS[r.verdict]?.label ?? str(r.verdict, '?')}`).join(', ') || 'nothing'}`;
-      break;
-    }
-    case 'resolve':
-      label = `${str(d.id, 'A change')} ${d.status === 'kept' ? 'kept' : d.status === 'removed' ? 'removed' : str(d.status, 'resolved')}`;
-      tooltip.push(d.reasonGiven ? 'A reason was recorded in the ledger.' : 'No reason was given.');
-      break;
-    default:
-      label = `Unrecognised entry: ${str(line.command).slice(0, 40)}`;
-  }
+  const view = Object.hasOwn(AUDIT_VIEWS, line.command) ? AUDIT_VIEWS[line.command] : null;
+  const label = view ? view(d, tooltip) : `Unrecognised entry: ${str(line.command).slice(0, 40)}`;
   tooltip.unshift(`${str(line.at, '?')} · ${str(line.command)}`);
   tooltip.push(line.agent ? `Run by ${str(line.agent)}, as reported by the agent. Not verified.` : 'The tool and model were not recorded.');
   return { label, at: str(line.at), icon: AUDIT_ICONS[line.command] ?? 'circle-outline', tooltip };
@@ -280,6 +324,8 @@ function auditTotals(lines) {
   return { runs, itemsShared, approxTokensOfSessionTextShared: sessionText, approxTokensOfReports: reports, since: lines.length ? str(lines[0].at) || null : null };
 }
 
+const commandCount = ([command, n]) => `${command} ${n}`;
+
 function totalsView(totals, unreadable) {
   const parts = sharedParts(totals.itemsShared);
   const evidenceRuns = totals.runs.evidence ?? 0;
@@ -287,7 +333,7 @@ function totalsView(totals, unreadable) {
     `Since ${totals.since ?? 'the log began'}, the skill gathered evidence ${plural(evidenceRuns, 'time')}.`,
     parts.length ? `Session text sent to the model in that time: ${parts.join(', ')}, about ${tokens(totals.approxTokensOfSessionTextShared)}.` : 'No session text has been sent to the model.',
     `All evidence reports together came to about ${tokens(totals.approxTokensOfReports)}.`,
-    `Runs by command: ${Object.entries(totals.runs).map(([c, n]) => `${c} ${n}`).join(', ') || 'none'}.`,
+    `Runs by command: ${Object.entries(totals.runs).map(commandCount).join(', ') || 'none'}.`,
     'Token figures are estimates at 4 characters per token.',
   ];
   if (unreadable) tooltip.push(`${plural(unreadable, 'line')} of the log could not be read and ${unreadable === 1 ? 'is' : 'are'} not counted.`);
