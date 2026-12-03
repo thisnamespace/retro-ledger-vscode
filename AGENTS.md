@@ -14,3 +14,21 @@ Without the skill, follow its main rules:
 # Before committing
 
 Before each commit, run `npm test`, and also `npm run test:vscode` when `src/` or `test/integration/` changed. Commit only when both pass.
+
+# Standards for every change
+
+## Security and privacy
+
+`test/privacy.test.js` checks that the source cannot reach the network, run a program or write a file, and that text from the ledger is shown as plain text. Never weaken or delete it. The extension has no dependencies, and `test/package.test.js` checks which files are published.
+
+## Backwards compatibility
+
+VS Code 1.90 stays supported (`engines.vscode`). The settings `retroLedger.statusBar` and `retroLedger.historyLimit` and the `retroLedger.*` command ids keep their names. The extension keeps reading ledger format version 1 and ignoring fields it does not know. A change that breaks any of these needs the owner to ask for it.
+
+## Performance
+
+The extension starts only in a folder that has `.retro/ledger.json` or `.retro/audit.jsonl`. Do not add an activation event that starts it anywhere else. Add no dependency.
+
+## Accessibility
+
+Every tree item, status bar entry and notification says in words what it is. Where an icon or a colour carries meaning, the same meaning is in the label, description or tooltip, or in `accessibilityInformation`. No automated test covers this, so say in the pull request what you checked by reading the code.
