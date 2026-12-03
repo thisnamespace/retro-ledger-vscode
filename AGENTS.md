@@ -17,6 +17,12 @@ Before each commit, run `npm test`, and also `npm run test:vscode` when `src/` o
 
 # Standards for every change
 
+## Commits
+
+Commit subjects follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), as `type(scope): Subject`, so the changelog can be built from the history. The types are `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` and `revert`, and the scope is optional. The subject starts with a capital letter, says what the commit does ("Add", not "Added") and has no full stop. Pull request titles use the same format.
+
+Use `feat` or `fix` for anything a person using the extension would notice, such as `fix(tree): Show the review date in the label`. A breaking change has `!` before the colon and a `BREAKING CHANGE:` footer that says what breaks. The backwards compatibility rule below still decides whether it may be made.
+
 ## Security and privacy
 
 `test/privacy.test.js` checks that the source cannot reach the network, run a program or write a file, and that text from the ledger is shown as plain text. Never weaken or delete it. The extension has no dependencies, and `test/package.test.js` checks which files are published.
