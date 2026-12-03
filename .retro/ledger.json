@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "R-001",
+      "added": "2026-12-03T15:36:38.830Z",
+      "friction": "Commits broke tests and needed a fix straight after: one left a test file that would not parse, another added in-VS-Code tests that failed",
+      "change": {
+        "file": "AGENTS.md",
+        "summary": "Run npm test, and npm run test:vscode when src/ or test/integration/ changed, before each commit",
+        "anchor": "Before each commit, run `npm test`, and also `npm run test:vscode` when `src/` or `test/integration/` changed. Commit only when both pass.",
+        "kind": "instruction"
+      },
+      "signal": {
+        "type": "commit-message",
+        "pattern": "\\bfix\\b.*\\btests?\\b|\\bbroke\\b"
+      },
+      "baseline": {
+        "days": 30,
+        "count": 2,
+        "total": 27,
+        "unit": "commits"
+      },
+      "reviewAfter": "2026-12-17",
+      "checks": [],
+      "status": "active"
+    }
+  ]
+}
