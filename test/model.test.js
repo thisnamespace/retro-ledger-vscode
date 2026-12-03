@@ -149,6 +149,25 @@ test('each kind of audit line is described in plain words', () => {
   assert.ok(model.auditView({ command: 'add' }).tooltip.includes('The tool and model were not recorded.'));
 });
 
+test('hand-edited audit lines with missing or odd details still get a label', () => {
+  const label = (line) => model.auditView(line).label;
+  assert.equal(label({ command: 'setup', details: { changes: [] } }), 'Setup checked, nothing changed');
+  assert.equal(label({ command: 'setup', details: { changes: [{ setting: 'source.copilot', to: false }] } }), 'Setup: copilot source off');
+  assert.equal(label({ command: 'resolve', details: { id: 'R-9', status: 'archived' } }), 'R-9 archived');
+  assert.equal(label({ command: 'resolve' }), 'A change resolved');
+  assert.equal(label({ command: 'decline' }), 'Declined a proposal');
+  assert.equal(label({ command: 'check', details: { results: [{ verdict: 'odd' }] } }), 'Scored ? odd');
+  assert.equal(label({ command: 'check' }), 'Scored nothing');
+  assert.match(label({ command: 'toString' }), /^Unrecognised entry/);
+
+  const setup = model.auditView({ command: 'setup', details: { firstRun: true, using: [], sharing: { errors: true, requests: false } } });
+  assert.ok(setup.tooltip.includes('Session history used: none.'));
+  assert.ok(setup.tooltip.includes('Sharing with the model: errors.'));
+  const evidence = model.auditView({ command: 'evidence', details: { sessionsRead: 1, using: ['claude-code'], playbookCandidates: ['tests-first'] } });
+  assert.ok(evidence.tooltip.includes('Read 1 session from claude-code.'));
+  assert.ok(evidence.tooltip.includes('Playbook entries matched: tests-first.'));
+});
+
 test('a rule is found by its text, and reported missing once it has been taken out', () => {
   const rules = read('CLAUDE.md');
   const byId = Object.fromEntries(ledger().entries.map((e) => [e.id, e.change]));
