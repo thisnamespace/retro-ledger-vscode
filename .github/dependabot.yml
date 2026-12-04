@@ -1,6 +1,11 @@
 version: 2
 updates:
   - package-ecosystem: npm
+    # Conventional Commits, as the Commits rule in AGENTS.md and FACTORY.md asks:
+    # 'build(deps): Bump ...', or '(deps-dev)' for development ones.
+    commit-message:
+      prefix: build
+      include: scope
     directory: /
     assignees: [thisnamespace]
     schedule:
@@ -13,6 +18,11 @@ updates:
       # support for older VS Code, so it is a deliberate change, not an update.
       - dependency-name: '@types/vscode'
   - package-ecosystem: github-actions
+    # Conventional Commits, as the Commits rule in AGENTS.md and FACTORY.md asks:
+    # 'ci(deps): Bump ...'.
+    commit-message:
+      prefix: ci
+      include: scope
     directory: /
     assignees: [thisnamespace]
     schedule:
