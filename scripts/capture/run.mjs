@@ -45,6 +45,6 @@ await runTests({
   version: 'stable',
   extensionDevelopmentPath: root,
   extensionTestsPath: path.join(root, 'scripts/capture/tour.js'),
-  launchArgs: [workspace, '--user-data-dir', profile, '--disable-extensions', '--locale=en-GB'],
-  extensionTestsEnv: { LANG: 'en_GB.UTF-8', LC_ALL: 'en_GB.UTF-8', CAPTURE_MARKS: process.env.CAPTURE_MARKS ?? path.join(os.tmpdir(), 'capture-marks.json') },
+  launchArgs: [workspace, '--user-data-dir', profile, '--disable-extensions'],
+  extensionTestsEnv: { CAPTURE_MARKS: process.env.CAPTURE_MARKS ?? path.join(os.tmpdir(), 'capture-marks.json') },
 });

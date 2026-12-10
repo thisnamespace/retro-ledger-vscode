@@ -15,7 +15,7 @@ exports.run = async function () {
   await pause(3000);
   // Wide enough that rule and history labels are not cut off.
   await run('retroLedger.rules.focus');
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 5; i++) {
     await run('workbench.action.increaseViewWidth');
     await run('workbench.action.increaseViewSize');
   }
