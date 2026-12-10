@@ -2,6 +2,8 @@
 
 See which rules your coding agent's retros added, whether they helped, and what was shared with the model.
 
+![The Retro Ledger panel in VS Code. Moving down the Rules view and opening a rule due for review jumps to its line in CLAUDE.md. Then the History view lists the skill's audit log, newest first.](media/tour.gif)
+
 **You need the [retro-ledger skill](https://github.com/thisnamespace/retro-ledger#install) as well. It is installed separately, and this extension shows nothing until it has run in your workspace.**
 
 The skill does the work: it runs retros, records each change in `.retro/ledger.json` with a signal it can count, and later scores whether the change helped. This extension shows you that ledger. It only reads, and it changes nothing.
@@ -9,6 +11,8 @@ The skill does the work: it runs retros, records each change in `.retro/ledger.j
 ## What you see
 
 An activity bar panel with two views.
+
+![The Rules view groups rules into Due for review, Kept, Removed and Declined, with each rule's verdict beside it. The History view below lists the audit log. The status bar says 3 due.](media/rules.png)
 
 **Rules** lists every change the skill has recorded, grouped by what needs doing:
 
@@ -97,6 +101,8 @@ The tests use a ledger and audit log written by the real skill scripts. To rebui
 ```sh
 npm run fixtures -- ../retro-ledger
 ```
+
+The clip and image at the top of this README come from the Screenshots workflow. It opens VS Code on the test workspace, plays `scripts/capture/tour.js` and records the screen, then commits `media/tour.gif` and `media/rules.png` to the branch it ran on. After changing what the panel shows, run it from the Actions tab on your branch, or push a branch named `screenshots/<anything>`.
 
 ### Releasing
 
