@@ -1,0 +1,70 @@
+name: Screenshots
+
+# Records the README's clip and still image. It opens VS Code on the test
+# workspace, plays scripts/capture/tour.js, records the screen, and commits
+# media/tour.gif and media/rules.png to the branch it ran on. Run it from the
+# Actions tab, or push a branch named screenshots/<anything>.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['screenshots/**']
+
+permissions: {}
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: sudo apt-get update -q && sudo apt-get install -y -q xvfb ffmpeg
+
+      - name: Record the tour
+        env:
+          DISPLAY: ':99'
+          CAPTURE_MARKS: ${{ runner.temp }}/marks.json
+          RAW: ${{ runner.temp }}/raw.mkv
+        run: |
+          Xvfb :99 -screen 0 1280x800x24 -nolisten tcp &
+          sleep 2
+          ffmpeg -loglevel error -y -f x11grab -video_size 1280x800 -framerate 15 -draw_mouse 0 -i :99 -c:v libx264 -preset veryfast -crf 16 "$RAW" &
+          recorder=$!
+          date +%s%3N > "$RUNNER_TEMP/recording-start"
+          node scripts/capture/run.mjs
+          kill -INT "$recorder"
+          wait "$recorder" || true
+
+      - name: Cut the clip and the still
+        env:
+          RAW: ${{ runner.temp }}/raw.mkv
+        run: |
+          read -r began < "$RUNNER_TEMP/recording-start"
+          offset() { node -e "const m=require(process.argv[1]); console.log(((m[process.argv[2]]-$began)/1000).toFixed(2))" "$RUNNER_TEMP/marks.json" "$1"; }
+          start=$(offset start); still=$(offset still); end=$(offset end)
+          length=$(node -e "console.log(($end-$start).toFixed(2))")
+          echo "start=$start still=$still end=$end length=$length"
+          mkdir -p media
+          ffmpeg -loglevel error -y -ss "$still" -i "$RAW" -frames:v 1 media/rules.png
+          ffmpeg -loglevel error -y -ss "$start" -t "$length" -i "$RAW" \
+            -vf "fps=10,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle" \
+            media/tour.gif
+          ls -l media/rules.png media/tour.gif
+
+      - name: Commit the images
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add media/rules.png media/tour.gif
+          if git diff --cached --quiet; then echo 'No change'; exit 0; fi
+          git commit -m 'docs(readme): Record the panel clip and still image'
+          git push origin "HEAD:$GITHUB_REF_NAME"
