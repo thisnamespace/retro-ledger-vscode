@@ -12,6 +12,9 @@ exports.run = async function () {
     await run(command);
   }
   await run('workbench.view.extension.retroLedger');
+  // Wide enough that rule and history labels are not cut off.
+  await run('workbench.action.focusSideBar');
+  for (let i = 0; i < 4; i++) await run('workbench.action.increaseViewWidth');
   await pause(4000);
   await run('notifications.clearAll');
 

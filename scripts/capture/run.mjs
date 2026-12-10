@@ -9,7 +9,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
-const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'retro-ledger-capture-'));
+// The folder name shows in the window, so give it a plain one.
+const workspace = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'retro-ledger-capture-')), 'my-project');
 fs.cpSync(path.join(root, 'test/fixtures/workspace'), workspace, { recursive: true });
 
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'retro-ledger-profile-'));
@@ -45,5 +46,5 @@ await runTests({
   extensionDevelopmentPath: root,
   extensionTestsPath: path.join(root, 'scripts/capture/tour.js'),
   launchArgs: [workspace, '--user-data-dir', profile, '--disable-extensions'],
-  extensionTestsEnv: { CAPTURE_MARKS: process.env.CAPTURE_MARKS ?? path.join(os.tmpdir(), 'capture-marks.json') },
+  extensionTestsEnv: { LANG: 'en_GB.UTF-8', LC_ALL: 'en_GB.UTF-8', CAPTURE_MARKS: process.env.CAPTURE_MARKS ?? path.join(os.tmpdir(), 'capture-marks.json') },
 });
