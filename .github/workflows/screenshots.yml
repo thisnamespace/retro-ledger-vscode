@@ -54,9 +54,11 @@ jobs:
           length=$(node -e "console.log(($end-$start).toFixed(2))")
           echo "start=$start still=$still end=$end length=$length"
           mkdir -p media
-          ffmpeg -loglevel error -y -ss "$still" -i "$RAW" -frames:v 1 media/rules.png
+          # Crop off the title bar, which names the window as a development host.
+          crop=crop=1280:765:0:35
+          ffmpeg -loglevel error -y -ss "$still" -i "$RAW" -frames:v 1 -vf "$crop" media/rules.png
           ffmpeg -loglevel error -y -ss "$start" -t "$length" -i "$RAW" \
-            -vf "fps=10,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle" \
+            -vf "$crop,fps=10,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle" \
             media/tour.gif
           ls -l media/rules.png media/tour.gif
 
