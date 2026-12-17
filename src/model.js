@@ -368,17 +368,25 @@ const NOTICES = {
   installCopied: () => `Copied "${INSTALL_COMMAND}". Run it in a terminal, then run the retro again.`,
 };
 
-// Asked before a retro when no workspace folder has a ledger yet. Without the
+// Asked before a retro when no workspace folder has a ledger or a readable audit
+// log entry. Without the
 // skill, the agent receives a command it does not know and improvises. This
 // extension cannot tell whether the skill is installed without reading outside
 // .retro/, so it asks instead.
 const FIRST_RUN = {
   options: {
     modal: true,
-    detail: `There is no ledger in this workspace yet. This extension only shows what the skill records, and the skill is installed separately. Copy the install command to run it yourself in a terminal, or carry on if the skill is already installed.`,
+    detail: [
+      'There is no ledger or audit log in this workspace yet. This extension reads only .retro/, so it cannot tell whether the skill is installed.',
+      'This question stops once the skill has run here.',
+      'Open chat types /retro-ledger into VS Code\'s chat, which is Copilot. It does not send it.',
+      'Copy prompt copies /retro-ledger for an agent in a terminal, such as Copilot CLI or Claude Code.',
+      'With Bun or pnpm, use bunx or pnpm dlx in place of npx in the install command.',
+    ].join('\n\n'),
   },
   install: 'Copy install command',
-  carryOn: 'Carry on',
+  chat: 'Open chat',
+  copy: 'Copy prompt',
 };
 
 /** The text of a notification, with every value passed through messageSafe. */

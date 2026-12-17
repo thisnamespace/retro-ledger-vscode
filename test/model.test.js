@@ -228,3 +228,19 @@ test('the history limit stays within the range the setting declares', () => {
   assert.deepEqual([0, -5, 3, 10, 200, 4999.7, 5000, 1e9, '50', 'lots', null, undefined, NaN, Infinity].map(model.clampHistoryLimit),
     [10, 10, 10, 10, 200, 4999, 5000, 5000, 50, 200, 10, 200, 200, 200]);
 });
+
+test('the first-run question names what each button does', () => {
+  assert.deepEqual(Object.keys(model.FIRST_RUN).sort(), ['chat', 'copy', 'install', 'options']);
+  assert.equal(model.FIRST_RUN.install, 'Copy install command');
+  assert.equal(model.FIRST_RUN.chat, 'Open chat');
+  assert.equal(model.FIRST_RUN.copy, 'Copy prompt');
+  const detail = model.FIRST_RUN.options.detail;
+  assert.equal(model.FIRST_RUN.options.modal, true);
+  assert.match(detail, /no ledger or audit log in this workspace yet/);
+  assert.match(detail, /reads only \.retro\//);
+  assert.match(detail, /stops once the skill has run here/);
+  assert.match(detail, /Open chat .*chat, which is Copilot/);
+  assert.match(detail, /Copy prompt .*Copilot CLI or Claude Code/);
+  assert.match(detail, /bunx or pnpm dlx in place of npx/);
+  assert.equal(detail.includes('\u2014'), false, 'no em dash');
+});

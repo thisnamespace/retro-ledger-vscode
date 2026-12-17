@@ -4,6 +4,16 @@
 
 - The README opens with a 12 second clip of the panel, and shows a still of it under What you see.
 
+### Fixed
+
+- Run a Retro in Chat and Copy Retro Prompt no longer ask whether the skill is installed once `.retro/audit.jsonl` has a readable entry. Before, they asked until a retro recorded a rule, which a first retro that proposes nothing never does.
+
+### Changed
+
+- The first-run question has three buttons that say what they do, and they do the same from either command: **Copy install command**, **Open chat** and **Copy prompt**. **Carry on** is gone. Its detail text says what the extension can and cannot see, and that `bunx` or `pnpm dlx` can replace `npx`.
+- The empty Rules view says that a retro which recorded nothing shows in History, and that a rule appears once a proposal is accepted.
+- The README's Install step no longer says to pick Copilot. It reports what `skills` 1.11.0 printed for `-a github-copilot` and `-a '*'`, and links VS Code's Agent Skills reference.
+
 ## 0.1.3
 
 - Run a Retro in Chat and Copy Retro Prompt now ask whether the retro-ledger skill is installed when the workspace has no ledger yet. Before, the prompt went to an agent that might not have the skill, and the agent guessed. **Copy install command** copies `npx skills add thisnamespace/retro-ledger` for you to run in a terminal. **Carry on** runs the retro as before. The extension still runs nothing itself.

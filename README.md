@@ -36,7 +36,13 @@ The **status bar** shows how many rules are due for review, and is hidden when n
 
 If you use another agent, such as Claude Code, use **Copy Retro Prompt** and paste it into that agent's chat. The chat command VS Code offers for this is not part of its documented API, so if it is missing, the extension copies the prompt instead.
 
-Until the workspace has a ledger, both commands first ask whether the skill is installed. Without it, your agent gets a command it does not know and tries to guess what to do. Choose **Copy install command** to copy `npx skills add thisnamespace/retro-ledger`, run it in a terminal yourself, then run the retro again. It finds the coding agents on your machine, Copilot included, and installs the skill for the ones you pick. If the skill is already installed, choose **Carry on**. The extension cannot check for the skill without reading outside `.retro/`, so it asks instead.
+Both commands go ahead without asking when a workspace folder has a ledger, or an audit log with at least one entry the extension can read. An entry in `.retro/audit.jsonl` means the skill has run in that folder on this machine, and the skill's first setup writes it, so the question stops after the first run even if that retro recorded no rule.
+
+Until then, both commands ask first, because the extension reads only `.retro/` and cannot tell whether the skill is installed. The three buttons do the same whichever command asked:
+
+- **Copy install command** copies `npx skills add thisnamespace/retro-ledger`, for you to run in a terminal. Run the retro again afterwards. With Bun or pnpm, use `bunx` or `pnpm dlx` in place of `npx`.
+- **Open chat** types `/retro-ledger` into VS Code's chat without sending it, as Run a Retro in Chat does.
+- **Copy prompt** copies `/retro-ledger`, as Copy Retro Prompt does. Use it for an agent in a terminal, such as Copilot CLI or Claude Code.
 
 If your agent does not recognise `/retro-ledger`, the skill is not installed for that agent. This happens without the question above when someone else's ledger is committed to the repository. Install the skill as in [Install](#install), then run the retro again.
 
@@ -83,7 +89,9 @@ The source is two files, about 800 lines, with no dependencies. The published ex
    npx skills add thisnamespace/retro-ledger
    ```
 
-   Pick the agent you will run retros in. **Run a Retro in Chat** uses VS Code's own chat, which is Copilot, so pick Copilot for that button. A skill installed only for Claude Code, as a plugin or in `.claude/skills`, is not visible to Copilot. The skill's README has [the other ways to install it](https://github.com/thisnamespace/retro-ledger#install).
+   Where the skill goes depends on the agent. On 17 December 2026, `skills` 1.11.0 run with `-g` put it in `~/.agents/skills/retro-ledger` and printed `universal: GitHub Copilot` for `-a github-copilot`. Run with `-a '*'`, it printed `universal: Amp, Cline, Codex, Cursor, Deep Agents +18 more`. That summary names five agents and counts the rest, and Copilot was installed without being named. To ask for Copilot by name, add `-a github-copilot`. `bunx skills` and `pnpm dlx skills` both printed `1.11.0`, so they work in place of `npx`.
+
+   **Run a Retro in Chat** uses VS Code's own chat, which is Copilot, so the skill has to be installed for Copilot for that button. VS Code's [Agent Skills reference](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference) lists the folders Copilot reads. A skill installed only for Claude Code, as a plugin or in `.claude/skills`, is not visible to Copilot. The skill's README has [the other ways to install it](https://github.com/thisnamespace/retro-ledger#install).
 2. Install this extension. Search for "Retro Ledger" in the Extensions view, or get it from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=thisnamespace.retro-ledger) for VS Code or [Open VSX](https://open-vsx.org/extension/thisnamespace/retro-ledger) for Cursor, VSCodium and other editors built on VS Code.
 3. Ask your agent for a retro. The panel fills in once the skill has written `.retro/ledger.json`.
 
