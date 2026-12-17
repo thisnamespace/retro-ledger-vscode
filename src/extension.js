@@ -270,20 +270,32 @@ async function copyPrompt() {
   vscode.window.showInformationMessage(model.notice('copied'));
 }
 
+/** Whether the skill has run in a workspace folder: a ledger, or an audit log with a readable entry. */
+function skillHasRun(store) {
+  return store.withLedger().length > 0 || store.withAudit().some((f) => f.audit.lines.length > 0);
+}
+
 /**
- * Whether to go on with a retro. When no folder has a ledger yet, asks whether
- * the skill is installed, and can copy its install command. Returns false if
- * the user copied the command or dismissed the question.
+ * Carries out `own` when the skill has run in this workspace. Otherwise asks
+ * what to do, because the extension cannot see whether the skill is installed.
+ * Whichever command asked, the choice decides: copy the install command, type
+ * the prompt into chat, or copy the prompt. A dismissed question does nothing.
  */
-async function readyForRetro(store) {
+async function retroOrAsk(store, own) {
   await store.loading;
-  if (store.withLedger().length) return true;
-  const choice = await vscode.window.showInformationMessage(model.notice('firstRun'), model.FIRST_RUN.options, model.FIRST_RUN.install, model.FIRST_RUN.carryOn);
+  if (skillHasRun(store)) {
+    await own();
+    return;
+  }
+  const choice = await vscode.window.showInformationMessage(model.notice('firstRun'), model.FIRST_RUN.options, model.FIRST_RUN.install, model.FIRST_RUN.chat, model.FIRST_RUN.copy);
   if (choice === model.FIRST_RUN.install) {
     await vscode.env.clipboard.writeText(model.INSTALL_COMMAND);
     vscode.window.showInformationMessage(model.notice('installCopied'));
+  } else if (choice === model.FIRST_RUN.chat) {
+    await runRetro();
+  } else if (choice === model.FIRST_RUN.copy) {
+    await copyPrompt();
   }
-  return choice === model.FIRST_RUN.carryOn;
 }
 
 /** Types the prompt into VS Code's chat box without sending it. */
@@ -352,8 +364,8 @@ function activate(context) {
     vscode.window.createTreeView('retroLedger.history', { treeDataProvider: history }),
     vscode.commands.registerCommand('retroLedger.refresh', () => store.refresh()),
     vscode.commands.registerCommand('retroLedger.openRule', openRule),
-    vscode.commands.registerCommand('retroLedger.runRetro', async () => { if (await readyForRetro(store)) await runRetro(); }),
-    vscode.commands.registerCommand('retroLedger.copyPrompt', async () => { if (await readyForRetro(store)) await copyPrompt(); }),
+    vscode.commands.registerCommand('retroLedger.runRetro', () => retroOrAsk(store, runRetro)),
+    vscode.commands.registerCommand('retroLedger.copyPrompt', () => retroOrAsk(store, copyPrompt)),
     vscode.commands.registerCommand('retroLedger.openLedger', openFile(() => store.withLedger(), 'ledger.json')),
     vscode.commands.registerCommand('retroLedger.openAuditLog', openFile(() => store.withAudit(), 'audit.jsonl')),
     { dispose: () => clearTimeout(timer) },

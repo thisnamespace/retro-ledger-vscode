@@ -13,6 +13,16 @@ const encoder = new TextEncoder();
 let api;
 const folder = () => vscode.workspace.workspaceFolders[0].uri;
 const ledgerUri = () => vscode.Uri.joinPath(folder(), '.retro', 'ledger.json');
+const auditUri = () => vscode.Uri.joinPath(folder(), '.retro', 'audit.jsonl');
+
+/** Resolves once the store matches `done`, polling in case the watcher fires more than once. */
+async function until(done) {
+  const deadline = Date.now() + 10000;
+  while (!done()) {
+    if (Date.now() > deadline) throw new Error('the views did not settle');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
 
 /** Resolves once the extension has re-read the files, or fails after 10 seconds. */
 function nextRefresh() {
@@ -263,11 +273,14 @@ suite('Retro Ledger inside VS Code', () => {
     let asked;
     let answer;
 
+    let savedAudit;
+
     setup(async () => {
       saved = await vscode.workspace.fs.readFile(ledgerUri());
-      const refreshed = nextRefresh();
+      savedAudit = await vscode.workspace.fs.readFile(auditUri());
       await vscode.workspace.fs.delete(ledgerUri());
-      await refreshed;
+      await vscode.workspace.fs.delete(auditUri());
+      await until(() => api.store.withLedger().length === 0 && api.store.withAudit().length === 0);
       asked = [];
       original = vscode.window.showInformationMessage;
       vscode.window.showInformationMessage = (message, ...rest) => {
@@ -279,9 +292,9 @@ suite('Retro Ledger inside VS Code', () => {
 
     teardown(async () => {
       vscode.window.showInformationMessage = original;
-      const refreshed = nextRefresh();
       await vscode.workspace.fs.writeFile(ledgerUri(), saved);
-      await refreshed;
+      await vscode.workspace.fs.writeFile(auditUri(), savedAudit);
+      await until(() => api.store.withLedger().length === 1 && api.store.withAudit().length === 1);
     });
 
     test('Run a Retro asks whether the skill is installed, and can copy its install command', async () => {
@@ -291,9 +304,16 @@ suite('Retro Ledger inside VS Code', () => {
       assert.equal(await vscode.env.clipboard.readText(), 'npx skills add thisnamespace/retro-ledger');
     });
 
-    test('Copy Retro Prompt asks too, and copies the prompt once the user carries on', async () => {
-      answer = model.FIRST_RUN.carryOn;
+    test('Copy Retro Prompt asks too, and copies the prompt when the user chooses Copy prompt', async () => {
+      answer = model.FIRST_RUN.copy;
       await vscode.commands.executeCommand('retroLedger.copyPrompt');
+      assert.deepEqual(asked, [model.notice('firstRun'), model.notice('copied')]);
+      assert.equal(await vscode.env.clipboard.readText(), '/retro-ledger');
+    });
+
+    test('Copy prompt chosen from Run a Retro in Chat copies the prompt', async () => {
+      answer = model.FIRST_RUN.copy;
+      await vscode.commands.executeCommand('retroLedger.runRetro');
       assert.deepEqual(asked, [model.notice('firstRun'), model.notice('copied')]);
       assert.equal(await vscode.env.clipboard.readText(), '/retro-ledger');
     });
@@ -303,6 +323,42 @@ suite('Retro Ledger inside VS Code', () => {
       await vscode.commands.executeCommand('retroLedger.copyPrompt');
       assert.deepEqual(asked, [model.notice('firstRun')]);
       assert.equal(await vscode.env.clipboard.readText(), 'unchanged');
+    });
+  });
+
+  suite('with an audit log but no ledger', () => {
+    let original;
+    let saved;
+    let asked;
+
+    setup(async () => {
+      saved = await vscode.workspace.fs.readFile(ledgerUri());
+      await vscode.workspace.fs.delete(ledgerUri());
+      await until(() => api.store.withLedger().length === 0 && api.store.withAudit().length === 1);
+      asked = [];
+      original = vscode.window.showInformationMessage;
+      vscode.window.showInformationMessage = (message) => {
+        asked.push(message);
+        return Promise.resolve(undefined);
+      };
+      await vscode.env.clipboard.writeText('unchanged');
+    });
+
+    teardown(async () => {
+      vscode.window.showInformationMessage = original;
+      await vscode.workspace.fs.writeFile(ledgerUri(), saved);
+      await until(() => api.store.withLedger().length === 1);
+    });
+
+    test('Copy Retro Prompt does not ask whether the skill is installed', async () => {
+      await vscode.commands.executeCommand('retroLedger.copyPrompt');
+      assert.deepEqual(asked, [model.notice('copied')]);
+      assert.equal(await vscode.env.clipboard.readText(), '/retro-ledger');
+    });
+
+    test('Run a Retro in Chat does not ask either', async () => {
+      await vscode.commands.executeCommand('retroLedger.runRetro');
+      assert.equal(asked.includes(model.notice('firstRun')), false);
     });
   });
 });

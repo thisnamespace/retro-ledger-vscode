@@ -67,7 +67,7 @@
     "viewsWelcome": [
       {
         "view": "retroLedger.rules",
-        "contents": "No ledger in this workspace yet.\n\nThis panel shows what the retro-ledger skill records. The skill is installed separately, in your coding agent, and this extension does not include it.\n\n[Install the skill](https://github.com/thisnamespace/retro-ledger#install)\n\nOnce it is installed, run a retro:\n\n[Run a retro in chat](command:retroLedger.runRetro)\n\n[Copy the retro prompt](command:retroLedger.copyPrompt)\n\nViewing this panel only reads .retro/ledger.json and uses no tokens."
+        "contents": "No ledger in this workspace yet.\n\nThis panel shows what the retro-ledger skill records. The skill is installed separately, in your coding agent, and this extension does not include it.\n\n[Install the skill](https://github.com/thisnamespace/retro-ledger#install)\n\nIf a retro has run here and recorded nothing, History shows the run. A rule appears here once a proposal is accepted.\n\nOnce it is installed, run a retro:\n\n[Run a retro in chat](command:retroLedger.runRetro)\n\n[Copy the retro prompt](command:retroLedger.copyPrompt)\n\nViewing this panel only reads .retro/ledger.json and uses no tokens."
       },
       {
         "view": "retroLedger.history",
