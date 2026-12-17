@@ -369,15 +369,14 @@ const NOTICES = {
 };
 
 // Asked before a retro when no workspace folder has a ledger or a readable audit
-// log entry. Without the
-// skill, the agent receives a command it does not know and improvises. This
-// extension cannot tell whether the skill is installed without reading outside
-// .retro/, so it asks instead.
+// log entry. Without the skill, the agent receives a command it does not know
+// and improvises. This extension cannot tell whether the skill is installed
+// without reading outside .retro/, so it asks instead.
 const FIRST_RUN = {
   options: {
     modal: true,
     detail: [
-      'There is no ledger or audit log in this workspace yet. This extension reads only .retro/, so it cannot tell whether the skill is installed.',
+      'This workspace has no ledger and no readable audit log entry yet. This extension reads only .retro/, so it cannot tell whether the skill is installed.',
       'This question stops once the skill has run here.',
       'Open chat types /retro-ledger into VS Code\'s chat, which is Copilot. It does not send it.',
       'Copy prompt copies /retro-ledger for an agent in a terminal, such as Copilot CLI or Claude Code.',

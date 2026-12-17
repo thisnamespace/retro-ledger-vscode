@@ -236,7 +236,7 @@ test('the first-run question names what each button does', () => {
   assert.equal(model.FIRST_RUN.copy, 'Copy prompt');
   const detail = model.FIRST_RUN.options.detail;
   assert.equal(model.FIRST_RUN.options.modal, true);
-  assert.match(detail, /no ledger or audit log in this workspace yet/);
+  assert.match(detail, /no ledger and no readable audit log entry yet/);
   assert.match(detail, /reads only \.retro\//);
   assert.match(detail, /stops once the skill has run here/);
   assert.match(detail, /Open chat .*chat, which is Copilot/);
