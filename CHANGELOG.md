@@ -10,6 +10,7 @@
 
 ### Changed
 
+- The tooltip on the History totals line says the figures are read from `.retro/audit.jsonl` in the folder. It warns that a committed copy of that file did not come from your runs, and says to ask your agent for the skill's `log` command. The README says the same under History and Limits.
 - The first-run question has three buttons that say what they do, and they do the same from either command: **Copy install command**, **Open chat** and **Copy prompt**. **Carry on** is gone. Its detail text says what the extension can and cannot see, and that `bunx` or `pnpm dlx` can replace `npx`.
 - The empty Rules view says that a retro which recorded nothing shows in History, and that a rule appears once a proposal is accepted.
 - The README's Install step no longer says to pick Copilot. It reports what `skills` 1.11.0 printed for `-a github-copilot` and `-a '*'`, and links VS Code's Agent Skills reference.

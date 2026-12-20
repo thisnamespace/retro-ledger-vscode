@@ -326,6 +326,8 @@ function auditTotals(lines) {
 
 const commandCount = ([command, n]) => `${command} ${n}`;
 
+const TOTALS_SOURCE = "Read from .retro/audit.jsonl in this folder. retro-ledger writes it on this machine and git ignores it. If this repository has committed the file, it did not come from your runs: ask your agent to run the skill's log command, which reads the copy kept outside the repository.";
+
 function totalsView(totals, unreadable) {
   const parts = sharedParts(totals.itemsShared);
   const evidenceRuns = totals.runs.evidence ?? 0;
@@ -335,6 +337,7 @@ function totalsView(totals, unreadable) {
     `All evidence reports together came to about ${tokens(totals.approxTokensOfReports)}.`,
     `Runs by command: ${Object.entries(totals.runs).map(commandCount).join(', ') || 'none'}.`,
     'Token figures are estimates at 4 characters per token.',
+    TOTALS_SOURCE,
   ];
   if (unreadable) tooltip.push(`${plural(unreadable, 'line')} of the log could not be read and ${unreadable === 1 ? 'is' : 'are'} not counted.`);
   return {
