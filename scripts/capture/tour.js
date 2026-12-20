@@ -8,6 +8,7 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const run = (command) => Promise.resolve(vscode.commands.executeCommand(command)).catch(() => undefined);
 
 exports.run = async function () {
+  // Each command runs after the one before it finishes, in order, because the workflow records them.
   for (const command of ['workbench.action.closeAuxiliaryBar', 'workbench.action.closePanel', 'notifications.clearAll', 'workbench.action.closeAllEditors']) {
     await run(command);
   }
