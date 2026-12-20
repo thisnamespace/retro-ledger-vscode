@@ -22,8 +22,24 @@
         "unit": "commits"
       },
       "reviewAfter": "2026-12-17",
-      "checks": [],
-      "status": "active"
+      "checks": [
+        {
+          "date": "2026-12-20",
+          "after": {
+            "count": 0,
+            "total": 16,
+            "unit": "commits"
+          },
+          "verdict": "helped",
+          "confidence": "low",
+          "why": "2 of 27 commits before (7%), 0 of 16 after (0%)."
+        }
+      ],
+      "status": "kept",
+      "resolved": {
+        "date": "2026-12-20",
+        "reason": "The owner kept it after the 20 Dec check: follow-up test fixes fell from 2 of 27 commits to 0 of 16"
+      }
     }
   ]
 }
