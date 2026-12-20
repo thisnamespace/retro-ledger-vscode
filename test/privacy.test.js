@@ -86,3 +86,14 @@ test('the install command is only ever copied, never run', () => {
   assert.deepEqual(copied.sort(), ['model.INSTALL_COMMAND', 'model.RETRO_PROMPT']);
   assert.equal((ext.match(/INSTALL_COMMAND/g) ?? []).length, 1, 'used anywhere other than the clipboard');
 });
+
+test('the only command the source runs is the chat box, however the call is written', () => {
+  // Counts every mention of executeCommand, so double quotes, template strings,
+  // variables and commands['executeCommand'] are seen, not only single quotes.
+  assert.equal((all.match(/\bexecuteCommand\b/g) ?? []).length, 1, 'executeCommand appears more than once');
+  const first = [...all.matchAll(/\bexecuteCommand\s*\(\s*([^,)]*?)\s*[,)]/g)].map((m) => m[1]);
+  assert.deepEqual(first, ["'workbench.action.chat.open'"]);
+  for (const pattern of [/workbench\.action\.terminal/, /['"`]vscode\.open['"`]/, /\bUri\.parse\s*\(/]) {
+    assert.equal(pattern.test(all), false, `source matches ${pattern}`);
+  }
+});
