@@ -26,7 +26,7 @@ An activity bar panel with two views.
 
 Each rule shows its last recorded verdict: helped, no effect, inconclusive, too early to tell, untestable, or needs your judgement. Hover over a rule to see the friction, the change, how it is measured, the counts before and after, and your reason if you gave one. Click a rule to open its file at the rule's line. If the rule's text is no longer there, it says so.
 
-**History** shows the skill's audit log, newest first: each setup, evidence run, recorded change, score and decision, with which tool and model ran it as the agent reported. The first line keeps a running total of how much session text has been sent to the model and roughly how many tokens that came to.
+**History** shows the skill's audit log, newest first: each setup, evidence run, recorded change, score and decision, with which tool and model ran it as the agent reported. The first line keeps a running total of how much session text has been sent to the model and roughly how many tokens that came to. Hover over that line to see where the figures come from: the extension reads `.retro/audit.jsonl` in the folder, and cannot tell the skill's own log from a copy a repository has committed. A committed copy did not come from your runs. Ask your agent to run the skill's `log` command, which reads the copy kept outside the repository.
 
 The **status bar** shows how many rules are due for review, and is hidden when none are.
 
@@ -68,6 +68,7 @@ The source is two files, about 800 lines, with no dependencies. The published ex
 
 ## Limits
 
+- The History totals come from `.retro/audit.jsonl` in the folder, which the skill writes on your machine and git ignores. The extension runs no git, so it cannot tell if a repository has committed that file. If one has, the totals did not come from your runs, and the skill's `log` command shows the real record.
 - The verdict shown is the one from the skill's most recent `check`. Working out a fresh one would mean running the skill's scripts, and this extension runs nothing. Ask your agent for a retro to update them.
 - A rule is found by its text: the skill stores one line of each rule. If you edit that line, the extension can no longer find the rule and says so. If the line appears more than once in the file, it opens the first, which is the one the skill checks too.
 - Review dates are UTC days, as the skill records them, so a rule can move to Due for review in the evening or the morning depending on where you are. History shows times in your local time.

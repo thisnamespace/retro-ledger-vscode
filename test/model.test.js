@@ -123,6 +123,15 @@ test('the totals agree with what the skill reports for the same log', () => {
   assert.equal(model.totalsView(model.auditTotals([]), 0).description, 'no session text');
 });
 
+test('the totals tooltip says where the figures come from, before any unreadable-lines note', () => {
+  const source = "Read from .retro/audit.jsonl in this folder. retro-ledger writes it on this machine and git ignores it. If this repository has committed the file, it did not come from your runs: ask your agent to run the skill's log command, which reads the copy kept outside the repository.";
+  const totals = model.auditTotals([]);
+  assert.ok(model.totalsView(totals, 0).tooltip.includes(source));
+  const tooltip = model.totalsView(totals, 2).tooltip;
+  assert.equal(tooltip.at(-2), source);
+  assert.match(tooltip.at(-1), /2 lines of the log could not be read/);
+});
+
 test('each kind of audit line is described in plain words', () => {
   const { lines } = model.parseAudit(read('.retro/audit.jsonl'));
   const labels = lines.map((l) => model.auditView(l).label);
